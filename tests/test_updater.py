@@ -120,7 +120,7 @@ def test_stage_zip_slip(tmp_path):
 def test_apply_script():
     inst = Path(r"C:\Program Files\My App\Pontix")
     t = updater.build_apply_script(inst, 4321)
-    assert "4321" in t and "tasklist" in t and "timeout /t 1 /nobreak" in t
+    assert "4321" in t and "tasklist" in t and "ping -n 2 127.0.0.1" in t and "timeout /t" not in t
     assert "/MIR" in t
     # excluderi după nume: protejează datele din destinație la /MIR
     for line in (l for l in t.splitlines() if "/MIR" in l):

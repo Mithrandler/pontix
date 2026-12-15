@@ -14,6 +14,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from version import APP, ASSET, REPO
 
 UA = "Pontix-updater"
+# scriptul de înlocuire: consolă ascunsă, grup de procese propriu (supraviețuiește ieșirii aplicației)
+CREATE_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 
 
 def parse_version(s: str) -> tuple[int, int, int]:
@@ -159,7 +161,7 @@ def build_apply_script(inst: Path, pid: int, exe_name: str = f"{APP}.exe") -> st
         "if errorlevel 1 goto go",
         "set /a N+=1",
         "if %N% GEQ 60 goto go",
-        "timeout /t 1 /nobreak >nul",
+        "ping -n 2 127.0.0.1 >nul",          # ~1 s; `timeout` nu merge fără consolă (proces detașat)
         "goto wait",
         ":go",
         "echo [%date% %time%] start >> %LOG%",
@@ -186,7 +188,8 @@ def launch_apply(inst: Path, pid: int | None = None) -> tuple[bool, str]:
         path.write_text(build_apply_script(inst, pid if pid is not None else os.getpid()),
                         encoding="utf-8")
         subprocess.Popen(["cmd", "/c", str(path)],
-                         creationflags=subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS,
+                         # fără DETACHED_PROCESS: fără consolă, tasklist/find/ping din script nu rulează
+                         creationflags=CREATE_FLAGS,
                          close_fds=True)
         return True, ""
     except Exception as e:
