@@ -1,0 +1,6 @@
+pywebview
+pystray
+Pillow
+requests
+truststore
+pytest

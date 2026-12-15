@@ -1,0 +1,19 @@
+/* Ajutor: meniu lateral cu subiecte + întrebări care se deschid una câte una (fără derulare) */
+#v-help { flex-direction: row; gap: var(--sp-8); }
+.hlp { flex: 1; min-height: 0; min-width: 0; display: flex; gap: var(--sp-8); width: 100%; max-width: 980px; margin: 0 auto; }
+.hlp > .side { padding-top: var(--sp-1); }
+.hlp-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-3); max-width: 680px; animation: rise .4s var(--ease) both; }
+.hlp-h { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.2px; }
+.hlp-h .hic svg { width: 22px; height: 22px; }
+.hlp-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.hq { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: var(--r-md); transition: border-color .2s; }
+.hq.on { border-color: var(--line-2); }
+.hq-b { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; font-weight: 600; }
+.hq-b i { font-style: normal; color: var(--muted); font-size: 18px; transition: transform .25s var(--ease); }
+.hq.on .hq-b i { transform: rotate(90deg); color: var(--accent); }
+.hq-a { display: none; padding: 0 14px 12px; color: var(--muted); line-height: 1.5; }
+.hq-a b { color: var(--text); font-weight: 600; }
+.hq.on .hq-a { display: block; animation: rise .3s var(--ease); }
+.hlp-foot { color: var(--muted); font-size: var(--fs-sm); margin-top: auto; }
+@media (max-height: 600px) { .hq-b { padding: 7px 12px; } .hq-a { padding: 0 12px 9px; font-size: 13px; line-height: 1.4; } .hlp-list { gap: 4px; } }
+@media (max-width: 800px) { .hlp { gap: 20px; } .hlp > .side { width: 190px; } }

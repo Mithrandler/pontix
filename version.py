@@ -1,0 +1,5 @@
+"""Versiunea aplicației și locul de unde se descarcă actualizările."""
+VERSION = "1.0.0"
+REPO = "Mithrandler/pontix"
+ASSET = "Pontix.zip"
+APP = "Pontix"

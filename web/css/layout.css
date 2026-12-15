@@ -1,0 +1,137 @@
+/* Schelet: bară sus, scenă, ecrane + componente comune (butoane, câmpuri, submeniuri, carduri, etichete) */
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ---------- bara sus ---------- */
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 22px; height: 56px; background: var(--bg);
+          border-bottom: 1px solid var(--line); flex: none; }
+.rnav { position: relative; display: flex; gap: 2px; flex: 1; justify-content: center; height: 100%; }
+.rb { position: relative; padding: 0 18px; height: 100%; color: var(--muted); font-weight: 500; font-size: var(--fs); letter-spacing: .1px; transition: color .2s; }
+.rb { display: inline-flex; align-items: center; gap: 7px; }
+.rb .ic { width: 17px; height: 17px; stroke-width: 1.7; transition: color .2s, transform .3s var(--ease); }
+.rb:hover .ic { transform: translateY(-1px); } .rb.on .ic { color: var(--accent); }
+@media (max-width: 899px) { .rb .ic { display: none; } }
+.rb:hover, .rb.on { color: var(--text); }
+/* linia elastică (P.ui.slide): left/right animate separat, cu tranziții puse din JS după direcție */
+.ind { position: absolute; bottom: -1px; left: 0; right: 100%; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0;
+       opacity: 0; transition: opacity .2s; pointer-events: none; }
+.topbar .sp { width: 170px; display: flex; justify-content: flex-end; align-items: center; }
+.topbar .lft { width: 170px; display: flex; align-items: center; gap: 9px; min-width: 0; }
+.topbar .logo { width: 22px; height: 22px; flex: none; border-radius: 6px; }
+.topbar .who { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { font-size: 10px; padding: 3px 8px; border-radius: var(--r-pill); background: var(--orange-bg); color: var(--orange); font-weight: 600; letter-spacing: .6px; }
+
+/* ---------- scena: un container per ecran ---------- */
+/* REGULĂ: nimic nu derulează. Fiecare ecran încape în 720×540 (fereastra minimă); ce nu încape se împarte în submeniuri.
+   Verificare: powershell -File tools\ui_shot.ps1 -Route <ruta> -Size 720,540 -Check */
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 24px 20px; overflow: hidden; }
+.screen { flex: 1; min-height: 0; min-width: 0; display: none; flex-direction: column; gap: 16px; overflow: hidden; }
+.screen.on { display: flex; animation: slideIn .42s var(--ease); }    /* intră dinspre direcția în care te muți în meniu (--dir din router) */
+.panel { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+         background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; }
+@media (max-height: 600px) {
+  .topbar { height: 48px; }
+  .stage { padding: 12px 20px 14px; }
+  .screen { gap: 12px; }
+  .panel { padding: 12px; }
+}
+
+/* ---------- bara de unelte a unui ecran (perioadă + acțiuni) ---------- */
+.toolbar { display: flex; align-items: center; gap: 10px; flex: none; flex-wrap: wrap; }
+.nav { display: flex; align-items: center; gap: 4px; }
+.title { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.2px; min-width: 0; padding: 0 var(--sp-2); text-align: center; text-transform: capitalize;
+         display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.title .lk { color: var(--orange); display: none; } .title .lk.on { display: inline-flex; animation: pop .3s var(--ease); }
+.grow { flex: 1; }
+/* „Ai de recuperat …” pe mijlocul barei (P.paintBal) */
+.tb-bal { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; color: var(--muted); font-weight: 500; }
+.tb-bal b { font-weight: 650; font-size: var(--fs-md); margin-left: 4px; }
+.tb-bal .s { display: none; }
+@media (max-width: 940px) { .tb-bal .l { display: none; } .tb-bal .s { display: inline; } }
+@media (max-width: 860px) { .tb-bal .sl { display: none; } .tb-bal b { margin-left: 0; } }
+.acts { display: flex; gap: 8px; } .acts[hidden] { display: none; }
+
+/* ---------- butoane ---------- */
+.icon-btn { width: 34px; height: 34px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line);
+            display: grid; place-items: center; font-size: 16px; transition: background .15s, border-color .15s, transform .12s; }
+.icon-btn:hover { background: var(--surface-2); border-color: var(--line-hover); } .icon-btn:active { transform: scale(.94); }
+.pill-btn { height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); font-weight: 500;
+            display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: background .15s, border-color .15s, transform .12s; }
+.pill-btn:hover { background: var(--surface-2); border-color: var(--line-hover); } .pill-btn:active { transform: scale(.97); }
+.pill-btn svg { width: 16px; height: 16px; }
+.pill-btn.is-locked { background: var(--orange-bg); color: var(--orange); }
+.btn { height: var(--ctl-h); padding: 0 var(--sp-4); border-radius: var(--r); background: var(--accent-solid); color: var(--on-accent); font-weight: 600;
+       display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; transition: filter .2s, transform .15s var(--ease); }
+.btn.sm { height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); } .btn:active { transform: scale(.98); } .btn:disabled { opacity: .45; }
+.btn.alt { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.x { width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--muted); } .x:hover:not(:disabled) { background: var(--red-bg); color: var(--red); }
+.x:disabled { opacity: .35; }
+
+/* ---------- submeniuri (P.ui.seg / P.ui.tabs / P.ui.side) ---------- */
+.seg { display: inline-flex; align-items: center; height: var(--ctl-h); padding: 3px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); gap: 2px; flex: none; }
+.seg button { height: 100%; padding: 0 var(--sp-4); border-radius: var(--r-sm); color: var(--muted); font-weight: 500; white-space: nowrap; transition: background .2s, color .2s; }
+.seg button:hover:not(.on):not(:disabled) { color: var(--text); }
+.seg button.on { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg button:disabled { opacity: .5; }
+.tabs { position: relative; display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--line); flex: none; }
+.tabs button { height: 38px; padding: 0 var(--sp-3); color: var(--muted); font-weight: 500; white-space: nowrap; transition: color .2s; }
+.tabs button:hover, .tabs button.on { color: var(--text); }
+.tabs .ind { bottom: -1px; }
+.toolbar .tabs { border-bottom: 0; height: var(--ctl-h); }      /* sub-file în bara de unelte (economisește un rând) */
+.toolbar .tabs button { height: 100%; }
+.toolbar .tabs .ind { bottom: -2px; }
+.info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted);
+        font-size: 10px; font-weight: 700; font-style: normal; cursor: help; vertical-align: 1px; margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.info:hover { color: var(--text); border-color: var(--muted); }
+.side { display: flex; flex-direction: column; gap: 2px; width: 220px; flex: none; }
+.side button { position: relative; text-align: left; min-height: 36px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-radius: var(--r); color: var(--muted); font-weight: 500; line-height: 1.3; transition: background .15s, color .15s; }
+.side button::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--accent); opacity: 0; transform: scaleY(.4); transition: opacity .25s, transform .3s var(--ease); }
+.side button { display: flex; align-items: center; gap: 10px; }
+.side button .ic { width: 17px; height: 17px; stroke-width: 1.7; transition: color .2s; } .side button.on .ic { color: var(--accent); }
+.side button:hover { background: var(--surface-2); color: var(--text); }
+.side button.on { background: var(--surface-2); color: var(--text); }
+.side button.on::before { opacity: 1; transform: none; }
+
+/* ---------- câmpuri ---------- */
+.in-t { height: var(--ctl-h); padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); width: 110px; user-select: text; transition: border-color .15s; }
+.in-t:hover:not(:disabled) { border-color: var(--line-hover); }
+.in-t:focus { outline: 2px solid var(--focus); border-color: var(--accent); }
+.in-t:disabled { opacity: .5; }
+.in-t::placeholder { color: var(--muted); opacity: .6; }
+textarea.in-t { width: 100%; height: auto; min-height: 84px; padding: var(--sp-2) 10px; resize: vertical; font: 12.5px/1.4 var(--mono); }
+.form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.form .in-t { width: 82px; } .form .seg button { padding: 0 var(--sp-3); }
+.msg { font-size: var(--fs-sm); min-height: 16px; }
+
+/* ---------- carduri, titluri de secțiune, etichete ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; min-width: 0;
+        animation: rise .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.card h4 { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card .big { font-size: 34px; font-weight: 600; letter-spacing: -1px; line-height: 1.1; margin: 8px 0 4px; white-space: nowrap; }
+.card .small { font-size: 12.5px; color: var(--muted); }
+.card .small b { color: var(--text); font-weight: 600; }
+.card .small b.pos { color: var(--green); } .card .small b.neg { color: var(--red); }
+.sec { font-size: var(--fs-sm); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+.tag { font-size: 10px; font-weight: 650; padding: 0 6px; line-height: 16px; border-radius: var(--r-pill); letter-spacing: .2px; white-space: nowrap; }
+.tag.holiday, .tag.missing { background: var(--red-bg); color: var(--red); }
+.tag.concediu { background: var(--green-bg); color: var(--green); }
+.tag.legal, .tag.liber { background: var(--orange-bg); color: var(--orange); }
+.tag.weekend, .tag.prior { color: var(--muted); }
+.k { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: var(--r-pill); }
+.k.WORK { background: var(--green-bg); color: var(--green); } .k.REST { background: var(--orange-bg); color: var(--orange); }
+.locknote { display: flex; align-items: center; gap: 8px; background: var(--orange-bg); color: var(--orange); border-radius: var(--r); padding: 8px 12px; font-weight: 600; font-size: 12.5px; }
+.locknote svg { width: 16px; height: 16px; }
+
+/* iconițe mici de etichetă (aceleași linii ca în Azi): antet card KPI, titlu de secțiune Setări, etichetă Zi/Calendar */
+.hic { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--accent); }
+.hic svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.card h4 > .hic { margin-right: -2px; }
+.card.st-kpi h4 { justify-content: flex-start; } .card.st-kpi h4 > .st-sp, .card.st-kpi h4 > .info:last-child { margin-left: auto; }
+.sethead h2 { display: flex; align-items: center; gap: 10px; } .sethead h2 .hic svg { width: 22px; height: 22px; }
+.kv small, .cal-stats small { display: inline-flex; align-items: center; gap: 6px; }
+.kv small svg, .cal-stats small svg { width: 14px; height: 14px; color: var(--accent); stroke-width: 1.8; }
+
+/* butonul „?” (Ajutor) din bara de sus */
+.help-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted); font-weight: 700; margin-left: 10px;
+            display: inline-grid; place-items: center; transition: color .2s, border-color .2s, background .2s, transform .15s var(--ease); }
+.help-btn:hover, .help-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); } .help-btn:active { transform: scale(.94); }

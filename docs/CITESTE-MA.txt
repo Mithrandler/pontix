@@ -1,0 +1,25 @@
+PONTIX - instalare (Windows 10/11)
+
+1. Dezarhiveaza Pontix.zip intr-un folder al tau, de exemplu C:\Pontix
+   (NU pe Desktop si NU in Documente: Norton / antivirusul poate bloca scrierea pontarilor acolo).
+2. Fa dublu-click pe Deblocheaza.bat (o singura data, inainte de prima pornire). Windows marcheaza fisierele
+   dintr-un zip descarcat ca "blocate" si fara asta Pontix poate da eroarea "Python.Runtime.dll ... Failed to resolve".
+   (Alternativ: inainte de dezarhivare, clic dreapta pe Pontix.zip > Properties > bifeaza Unblock > OK.)
+3. Porneste Pontix.exe din folder.
+   - Windows poate afisa "Windows a protejat PC-ul": apasa "Mai multe informatii" -> "Executa oricum"
+     (aplicatia nu e semnata digital).
+   - Norton poate scana fisierul la prima pornire sau poate intreba daca are voie sa scrie fisiere: alege "Permite".
+4. La prima pornire:
+   - Pasul 1: lipeste comanda curl cu care pontezi (din browser: F12 -> Network -> click dreapta pe cererea
+     de pontaj -> Copy -> Copy as cURL (bash)). Sau alege "mod test" ca sa incerci fara sa trimiti nimic.
+   - Pasul 2: zilele de concediu pe an si cate zile poti lua acum (cat iti spune HR).
+   - Pasul 3: cate ore ai de recuperat sau in plus la inceput (0 daca esti la zi) si
+     "Porneste Pontix odata cu Windows" (bifat implicit; se poate schimba oricand din Setari > Aplicatie).
+     Nu trebuie sa pui nimic manual in Startup.
+5. Aplicatia sta in tray (langa ceas). Click pe iconita = fereastra. Butonul mare de pe "Azi" = pontare.
+   Intre doua pontari trebuie sa treaca minim 2 minute (regula serverului).
+
+Datele tale (pontari, setari, comanda curl cu tokenul tau) stau in folderul Pontix-date de langa Pontix.exe.
+Nu le trimite nimanui. (Daca vii de la o versiune mai veche, folderul Pontaj-date se redenumeste singur in Pontix-date la prima pornire.) Cand primesti o versiune noua, inlocuieste tot in afara de Pontix-date.
+
+Ajutor in aplicatie: butonul ? din dreapta sus (langa numele tau) explica pe scurt cum pontezi, ce inseamna cifrele, ce faci daca ai uitat sa pontezi si ce sunt notificarile.

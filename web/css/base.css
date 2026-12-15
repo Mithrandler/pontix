@@ -1,0 +1,43 @@
+/* Reset, tipografie, utilitare, animații globale, toast, tooltip */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { font: var(--fs)/1.5 var(--font); font-feature-settings: 'cv11', 'ss03'; font-optical-sizing: auto; background: var(--bg); color: var(--text); overflow: hidden;
+       -webkit-font-smoothing: antialiased; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: not-allowed; }
+input, textarea { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--muted); }
+svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.empty { color: var(--muted); padding: 18px 0; text-align: center; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: var(--op, 1); transform: none; } }   /* --op: opacitatea finală (zile viitoare estompate) — fără „stingere” după animație */
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * 26px)); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
+/* fără „to”: animația se termină pe culoarea reală a elementului (roșu/verde/alb), nu pe culoarea părintelui */
+@keyframes flash { from { color: var(--accent); } }
+.flash { animation: flash 1s ease-out; }
+/* P.pulse(el, ore): pastilă „+1 oră” care urcă și se stinge lângă total — la fiecare oră fixă recuperată / de overtime */
+@keyframes chipFloat { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 18% { opacity: 1; transform: translateY(0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+.hour-chip { position: absolute; right: 0; top: -14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 650; white-space: nowrap;
+             color: var(--green); background: var(--green-bg); border: 1px solid var(--green-line); pointer-events: none; animation: chipFloat 2.6s var(--ease) both; }
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+         background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: var(--r-md); max-width: 70vw; transition: .3s var(--ease); z-index: 50; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+#tip { position: fixed; z-index: 60; pointer-events: none; opacity: 0; background: var(--text); color: var(--bg);
+       padding: 6px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); transition: opacity .12s; max-width: 280px; }
+#tip.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* cifre mari / de „afișaj” în Rajdhani (la fel ca ceasul); textul și cifrele mici rămân în Inter */
+:root { --font-num: "Rajdhani", var(--font); }
+.tright dd b, .card .big, .st-kpi .big > :not(.st-words), .cal-stats b, .cal-ytot b, .tb-bal b, .cal-ivr .num, .st-kpi .big .num { font-family: var(--font-num); font-weight: 600; letter-spacing: .3px; }
+.tright dd b { font-size: 25px; } .card .big { font-size: 44px; } .st-kpi .big { font-size: 34px; }
+.cal-stats b, .cal-ytot b { font-size: 24px; } .tb-bal b { font-size: 21px; } .cal-ivr .num { font-size: 18px; }
+@media (max-width: 860px) { .st-kpi .big { font-size: 29px; } }
+@media (max-width: 800px) { .tright dd b { font-size: 22px; } }

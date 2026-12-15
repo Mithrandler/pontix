@@ -1,0 +1,187 @@
+/* Calendar: lună (grilă) · săptămână (timeline) · zi (axă mare) + panoul zilei */
+.cal-wrap { flex-direction: row; gap: 16px; }
+.cal-wrap.is-year .detail { display: none; }
+.cal-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- lună ---------- */
+.wk, .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.wk div { text-align: center; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); padding: 0; }
+.grid { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
+.cell { position: relative; border-radius: var(--r-md); background: var(--surface-2); padding: 18px 8px 4px; text-align: left;
+        display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; overflow: hidden; container-type: inline-size;
+        border: 1px solid transparent; transition: transform .15s var(--ease), border-color .15s, background .2s;
+        animation: pop .35s var(--ease) both; animation-delay: calc(var(--i) * 9ms); }
+.cell:hover { transform: translateY(-1px); border-color: var(--line-2); }
+.cell.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface-2)); }
+.cell.blank { visibility: hidden; animation: none; pointer-events: none; }
+.cell.weekend { background: var(--weekend); } .cell.future { --op: .68; opacity: var(--op); }
+/* heatmap: culoarea celulei după diferența zilei (--heat = procent verde/coral), mai intens cu cât diferența e mai mare */
+.cell.hot-pos:not(.sel):not(.weekend) { background: color-mix(in srgb, var(--green-solid) var(--heat), var(--surface-2)); }
+.cell.hot-neg:not(.sel):not(.weekend) { background: color-mix(in srgb, var(--red-solid) var(--heat), var(--surface-2)); }
+.cell.hot-pos.weekend { background: color-mix(in srgb, var(--green-solid) var(--heat), var(--weekend)); }
+.cell.istoday { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.cell.prior { background: transparent; border: 1px dashed var(--line-2); --op: .6; opacity: var(--op); }
+.cell.prior .d { color: var(--muted); }
+/* numărul zilei stă în colț (absolut), ca orele + diferența să fie centrate în toată celula */
+.cell .d { position: absolute; top: 6px; left: 8px; font-weight: 650; font-size: 13px; line-height: 20px; height: 20px; }
+.cell.istoday .d { background: var(--accent-solid); color: var(--on-accent); border-radius: var(--r-pill); padding: 0 8px; left: 4px; }
+/* eticheta stă pe rândul numărului zilei (dreapta), ca să nu împingă orele în afara celulei */
+.cell .tag { position: absolute; top: 8px; right: 8px; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
+.tag .short { display: none; }
+@container (max-width: 84px) {
+  .cell .tag { padding: 0 4px; right: 4px; max-width: calc(100% - 32px); }
+  .cell .tag .full { display: none; } .cell .tag .short { display: inline; }
+}
+/* orele și diferența: centrate în celulă, una sub alta */
+.cell .w { text-align: center; font-size: var(--fs-lg); font-weight: 600; line-height: 22px; }
+.cell .df { text-align: center; line-height: 16px; font-size: var(--fs-sm); font-weight: 650; }
+.cell .df:empty { display: none; }
+.cell .bd { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; }
+.bd.pos { background: var(--green-solid); } .bd.neg { background: var(--red-solid); }
+
+/* ---------- axă orară comună (săptămână / zi) ---------- */
+.cal-b { display: block; border-radius: 4px; }
+.cal-b.w { background: var(--green-solid); } .cal-b.r { background: var(--orange-solid); } .cal-b.o { background: var(--red-solid); }
+.cal-track { position: relative; height: 24px; border-radius: var(--r-sm); background-color: var(--bg); overflow: hidden;
+             background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / var(--n)) 100%; }
+.cal-track .cal-b { position: absolute; top: 4px; bottom: 4px; min-width: 2px; transition: filter .15s; }
+.cal-track .cal-b:hover { filter: brightness(1.2); }
+.cal-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 600; pointer-events: none; }
+.cal-note.mut { color: var(--muted); } .cal-note.missing, .cal-note.holiday { color: var(--red); }
+.cal-note.concediu { color: var(--green); } .cal-note.liber, .cal-note.legal { color: var(--orange); }
+.cal-axis { display: grid; grid-template-columns: 88px 1fr 112px; gap: 12px; flex: none; padding: 0 13px; }
+.cal-axis.day { grid-template-columns: 1fr; padding: 0; }
+.cal-ticks { position: relative; height: 16px; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-ticks span { position: absolute; top: 0; transform: translateX(-50%); }
+.cal-leg { display: flex; gap: 16px; flex-wrap: wrap; flex: none; font-size: var(--fs-sm); color: var(--muted); }
+.cal-leg span { display: inline-flex; align-items: center; gap: 8px; }
+.cal-leg .cal-b { width: 12px; height: 12px; border-radius: 4px; }
+
+/* ---------- săptămână ---------- */
+.cal-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.cal-row { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 88px 1fr 112px; gap: 12px; align-items: center; text-align: left;
+           padding: 4px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid transparent;
+           transition: border-color .15s, background .2s; animation: pop .35s var(--ease) both; animation-delay: calc(var(--i) * 40ms); }
+.cal-row:hover { border-color: var(--line-2); }
+.cal-row.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface-2)); }
+.cal-row.weekend { background: var(--weekend); } .cal-row.future { --op: .68; opacity: var(--op); }
+.cal-row.prior { background: transparent; border: 1px dashed var(--line-2); --op: .6; opacity: var(--op); }
+.cal-row .cal-track { background-color: var(--surface); height: 100%; max-height: 28px; }
+.cal-row.weekend .cal-track { background-color: var(--bg); }
+.cal-day { display: flex; align-items: center; gap: 8px; }
+.cal-dn { min-width: 24px; height: 24px; display: inline-grid; place-items: center; font-weight: 650; font-size: 13px; border-radius: var(--r-pill); }
+.cal-dw { color: var(--muted); font-size: var(--fs-sm); text-transform: capitalize; }
+.cal-row.istoday .cal-dn { background: var(--accent-solid); color: var(--on-accent); padding: 0 8px; }
+.cal-tot { display: flex; flex-direction: column; align-items: flex-end; line-height: 16px; }
+.cal-w { font-weight: 600; font-size: var(--fs); }
+.cal-df { font-size: var(--fs-sm); font-weight: 650; min-height: 16px; }
+
+/* ---------- zi ---------- */
+.cal-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: none; }
+.cal-stats > div { background: var(--surface-2); border-radius: var(--r); padding: 8px 12px; min-width: 0; }
+.cal-stats small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); } .cal-stats b { font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; }
+/* axa zilei ia tot spațiul rămas (fără listă dedesubt) */
+.cal-dax { display: flex; flex-direction: column; gap: 4px; flex: 0 1 auto; min-height: 0; padding: 8px 0 0; }
+.cal-track.big { height: clamp(56px, 28vh, 200px); background-color: var(--surface-2); }
+.cal-track.big .cal-b { top: 12px; bottom: 12px; }
+
+/* ---------- panou zi (slide-over; permanent în vederea Zi) ---------- */
+.detail { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 92%); opacity: 0; pointer-events: none; z-index: 5;
+          transform: translateX(calc(100% + 20px)); overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+          box-shadow: var(--shadow-pop); transition: transform .35s var(--ease), opacity .25s; }
+.detail.open { transform: none; opacity: 1; pointer-events: auto; }
+.detail .in { width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.is-day .detail { position: static; flex: none; width: 320px; transform: none; opacity: 1; pointer-events: auto; box-shadow: none; background: var(--surface-2); }
+/* pontările ca intervale („08:24–14:31 lucru 6:07”); dacă sunt foarte multe, DOAR lista are scroll (excepție aprobată) */
+.detail .in > * { flex: none; }
+.detail .in > .cal-ivl { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+.cal-ivr { display: grid; grid-template-columns: 10px auto 1fr auto 22px; gap: 8px; align-items: center; min-height: 28px; padding: 0 2px 0 8px;
+           border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
+.is-day .cal-ivr { background: var(--surface); }
+.cal-ivr .cal-b { width: 10px; height: 10px; border-radius: 3px; }
+.cal-b.mut { background: var(--grey-solid); }
+.cal-ivr .num { font-weight: 600; }
+.cal-ivr .what { color: var(--muted); }
+.cal-ivr .dur { color: var(--muted); font-weight: 500; }
+.cal-ivr.leave .num { color: var(--muted); }
+.cal-ivr .x { width: 22px; height: 22px; font-size: 11px; }
+.cal-ivl.more:not(.end) { mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }   /* „mai sunt rânduri dedesubt” */
+.cal-ivl::-webkit-scrollbar { width: 6px; } .cal-ivl::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.cal-noev { padding: 4px 0; }
+.cal-frow { display: flex; gap: 6px; align-items: center; }
+.cal-frow .in-t[data-r="newT"] { width: 64px; text-align: center; padding: 0 6px; }
+.cal-frow .seg button { padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+.cal-frow .btn { flex: 1; padding: 0 var(--sp-2); }
+.cal-off { width: 100%; } .cal-off button { flex: 1; min-width: 0; padding: 0 4px; }
+@media (max-width: 860px) { #v-calendar .title { font-size: var(--fs-lg); } }
+.dh .muted { font-size: var(--fs-sm); }
+#v-calendar .toolbar { flex-wrap: nowrap; }
+.is-day .detail .kv, .is-day .detail [data-r="closeD"] { display: none; }
+.dh { display: flex; justify-content: space-between; align-items: start; }
+.dh h3 { font-size: 17px; text-transform: capitalize; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kv > div { background: var(--surface-2); border-radius: var(--r); padding: 8px 12px; }
+.kv small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); } .kv b { font-size: 16px; }
+.cal-note-in { flex: 1; min-width: 0; width: auto; }
+
+#v-calendar .toolbar .nav { flex: none; }
+@media (max-width: 800px) { .cal-pre { display: none; } }
+/* ferestre scunde: ziua în colț, orele și diferența centrate pe un singur rând */
+@media (max-height: 620px) {
+  .cell { flex-direction: row; gap: 6px; padding: 14px 6px 2px; }
+  .cell .d { top: 3px; left: 6px; height: 16px; line-height: 16px; font-size: var(--fs-sm); }
+  .cell.istoday .d { padding: 0 6px; left: 3px; }
+  .cell .w { font-size: var(--fs); line-height: 16px; }
+  .cell .tag { top: 3px; right: 5px; }
+  .cal-row { padding: 2px 12px; }
+  .cal-row .cal-dn { height: 20px; }
+  .detail .in { padding: 12px; gap: 8px; }
+  .cal-ev { height: 26px; }
+}
+@media (max-width: 900px) {
+  .is-day .detail { width: 272px; }
+  .cal-stats > div { padding: 6px 8px; } .cal-stats b { font-size: var(--fs-md); }
+  .cal-axis, .cal-row { grid-template-columns: 72px 1fr 80px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .cell, .cal-row { animation: none; } }
+
+/* ---------- An (în Calendar): 12 mini-calendare ---------- */
+.cal-yr { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+.cal-ytot { display: flex; gap: 24px; flex-wrap: wrap; color: var(--muted); flex: none; }
+.cal-ytot b { font-size: var(--fs-lg); font-weight: 650; color: var(--text); margin-left: 4px; } .cal-ytot b.neg { color: var(--red); } .cal-ytot b.pos { color: var(--green); }
+.cal-yr .hc { aspect-ratio: 1; border-radius: 3px; border: 0; padding: 0; cursor: pointer; min-width: 0;
+             background: color-mix(in srgb, var(--grey-solid) 22%, var(--surface));
+             animation: pop .4s var(--ease) both; animation-delay: calc(var(--c) * 8ms); transition: transform .12s; }
+.cal-yr .hc:hover { transform: scale(1.35); position: relative; z-index: 2; }
+.cal-yr .hc.we { background: color-mix(in srgb, var(--grey-solid) 10%, var(--surface)); } .cal-yr .hc.fut { --op: .5; opacity: var(--op); }
+.cal-yr .hc.p1 { background: color-mix(in srgb, var(--green-solid) 28%, var(--surface)); } .cal-yr .hc.p2 { background: color-mix(in srgb, var(--green-solid) 52%, var(--surface)); }
+.cal-yr .hc.p3 { background: color-mix(in srgb, var(--green-solid) 78%, var(--surface)); } .cal-yr .hc.p4 { background: var(--green-solid); }
+.cal-yr .hc.n1 { background: color-mix(in srgb, var(--red-solid) 28%, var(--surface)); } .cal-yr .hc.n2 { background: color-mix(in srgb, var(--red-solid) 52%, var(--surface)); }
+.cal-yr .hc.n3 { background: color-mix(in srgb, var(--red-solid) 78%, var(--surface)); } .cal-yr .hc.n4 { background: var(--red-solid); }
+.cal-yr .hc.k-holiday { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--red-solid) 55%, var(--surface)) 0 2px, var(--surface) 2px 4px); box-shadow: inset 0 0 0 1px var(--red-solid); }
+.cal-yr .hc.k-concediu { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cal-yr .hc.k-legal, .cal-yr .hc.k-liber { background: color-mix(in srgb, var(--orange-solid) 38%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--orange-solid); }
+.cal-yr .hc.k-prior { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); --op: .75; opacity: var(--op); }
+.cal-hlegend { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: var(--fs-sm); color: var(--muted); }
+.cal-hlegend .sc { display: inline-flex; align-items: center; gap: 4px; } .cal-hlegend .sc > span:first-child { margin-right: 4px; } .cal-hlegend .sc > span:last-child { margin-left: 4px; }
+.cal-hlegend .hc { width: 12px; height: 12px; aspect-ratio: auto; animation: none; cursor: default; flex: none; display: inline-block; }
+.cal-hlegend .hc:hover { transform: none; }
+.cal-hlegend span.it { display: inline-flex; align-items: center; gap: 8px; }
+.cal-hlegend { flex: none; }
+/* bandă cu cele 12 luni */
+@media (max-width: 860px) { .cal-hlegend { gap: 6px 12px; font-size: var(--fs-xs); } }
+
+/* An: 12 mini-calendare (6 × 2), cu luna + totalul deasupra și numărul zilei în fiecare bulină */
+.cal-mos { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 14px; }
+.cal-mo { container-type: inline-size; min-width: 0; border-radius: var(--r); padding: 6px 6px 8px; border: 1px solid transparent; }
+.cal-mo.cur { border-color: var(--line-2); background: var(--surface-2); }
+.cal-mo .mh { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%; padding: 0 2px 4px; text-align: left; transition: color .15s; }
+.cal-mo .mh:hover .mn { color: var(--accent); }
+.cal-mo .mn { font-size: var(--fs-sm); font-weight: 650; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-mo .mh b { font-size: var(--fs-xs); font-weight: 650; white-space: nowrap; }
+.cal-mo .mw, .cal-mo .md { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-mo .mw i { font-style: normal; font-size: 9px; color: var(--muted); text-align: center; line-height: 12px; }
+.cal-yr .cal-mo .hc { display: grid; place-items: center; font-size: 9px; font-weight: 600; line-height: 1; color: var(--text); border-radius: 4px; }
+.cal-yr .cal-mo .hc.fut, .cal-yr .cal-mo .hc.we, .cal-yr .cal-mo .hc.k-prior { color: var(--muted); }
+.cal-yr .cal-mo .hc:hover { transform: scale(1.25); }
+@container (max-width: 104px) { .cal-mo .hc span { display: none; } .cal-mo .mh b { display: none; } }

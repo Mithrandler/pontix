@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pontix — raport lunar</title>
+<style>
+@page { size: A4; margin: 14mm 14mm 16mm; }
+* { box-sizing: border-box; }
+html { background: #e9ebee; }
+body { margin: 0; font: 11pt/1.4 "Segoe UI", system-ui, sans-serif; color: #000; }
+.page { width: 210mm; max-width: 100%; margin: 18px auto; background: #fff; padding: 14mm; box-shadow: 0 2px 18px rgba(0,0,0,.15); position: relative; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; padding: 10px; background: #e9ebee; }
+.bar button { font: 600 14px "Segoe UI", system-ui, sans-serif; padding: 9px 20px; border-radius: 9px; border: 0; background: #2563eb; color: #fff; cursor: pointer; }
+.bar button:hover { filter: brightness(1.08); }
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 14px; }
+h1 { font-size: 21pt; margin: 0; font-weight: 700; text-transform: none; }
+h1 span { text-transform: capitalize; }
+.gen { font-size: 9pt; color: #333; text-align: right; }
+h2 { font-size: 11.5pt; margin: 16px 0 6px; font-weight: 700; border-bottom: 1px solid #999; padding-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; }
+.sum td { padding: 3px 6px; border-bottom: 1px solid #ccc; }
+.sum td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+.sum tr.tot td { border-top: 2px solid #000; border-bottom: 0; font-weight: 700; font-size: 11.5pt; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+.days { font-size: 9.5pt; }
+.days th { text-align: right; font-weight: 700; padding: 4px 6px; border-bottom: 1.5px solid #000; background: #f1f1f1; }
+.days td { padding: 2.5px 6px; border-bottom: 1px solid #ccc; text-align: right; font-variant-numeric: tabular-nums; }
+.days th:nth-child(1), .days td:nth-child(1), .days th:nth-child(2), .days td:nth-child(2) { text-align: left; }
+.days tr.off td { color: #555; background: #f6f6f6; }
+.days tr.miss td { font-weight: 600; }
+.days thead { display: table-header-group; } .days tr { break-inside: avoid; page-break-inside: avoid; }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; break-inside: avoid; page-break-inside: avoid; }
+.sign div { border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10pt; }
+.sign div { height: 52px; }
+.stamp { margin: 0 14px 2px auto; transform: rotate(-6deg); white-space: nowrap; border: 3px solid #b00020; color: #b00020; font-weight: 800; letter-spacing: 1px; padding: 3px 12px; font-size: 13pt; text-transform: uppercase; border-radius: 6px; opacity: .85; }
+.msg { text-align: center; padding: 60px 20px; font-size: 13pt; color: #444; }
+.neg { color: #000; }
+@media print {
+  html { background: #fff; }
+  .page { margin: 0; padding: 0; width: auto; box-shadow: none; }
+  .bar { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="window.print()">Printează / Salvează PDF</button></div>
+<div class="page" id="page"></div>
+<script>window.REPORT = /*__REPORT_DATA__*/null;</script>
+<script>
+(function () {
+  const R = window.REPORT, page = document.getElementById("page");
+  const MON = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+  const WD = ["lun","mar","mie","joi","vin","sâm","dum"];
+  const KIND = { work: "Zi lucrătoare", weekend: "Weekend", holiday: "Sărbătoare legală", concediu: "Concediu", liber: "Liber" };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const pick = (o, ...k) => { for (const x of k) if (o && o[x] !== undefined && o[x] !== null) return o[x]; return ""; };
+  if (!R || typeof R !== "object" || !Array.isArray(R.days)) {
+    page.innerHTML = '<div class="msg">Nu există date pentru raport.<br><small>Deschide raportul din aplicația Pontix (Bilanț → Raport PDF).</small></div>';
+    document.querySelector(".bar").style.display = "none";
+    return;
+  }
+  const y = pick(R, "year", "y"), m = pick(R, "month_num", "m");
+  const monthName = pick(R, "month_name_ro", "month_name", "month_label", "title") || (m ? MON[m - 1] + (y ? " " + y : "") : "");
+  const gen = pick(R, "generated", "generated_at") || new Date().toLocaleString("ro-RO");
+  document.title = "Pontix — " + monthName;
+  const V = R.vacation || {};
+  const vac = (k, ...alt) => pick(V, k, ...alt);
+  const unit = (n, one, many) => n === 1 ? `1 ${one}` : (n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} ${many}` : `${n} de ${many}`);
+  const dur = min => { const a = Math.abs(Math.round(min)), h = Math.floor(a / 60), m = a % 60, H = unit(h, "oră", "ore"), M = unit(m, "minut", "minute"); return h && m ? `${H} și ${M}` : h ? H : m ? M : "0 minute"; };
+  const bal = (min, fallback) => typeof min !== "number" ? fallback : min < 0 ? `${dur(min)} de recuperat` : min > 0 ? `${dur(min)} în plus` : "la zi";
+  const row = (l, v, c) => `<tr class="${c || ""}"><td>${l}</td><td>${esc(v)}</td></tr>`;
+  const sum =
+    row("Ore lucrate", pick(R, "worked")) + row("Ore țintă", pick(R, "target")) +
+    row("Ore +/− în lună", bal(R.diff_min, pick(R, "diff"))) + row("Ore +/− din luna trecută", bal(R.carried_min, pick(R, "carried"))) +
+    row("Total la final de lună", bal(R.final_min, pick(R, "final")), "tot");
+  const counts =
+    row("Zile concediu", pick(R, "concediu")) + row("Zile libere", pick(R, "liber")) +
+    row("Sărbători legale", pick(R, "holidays")) + row("Zile fără pontaj", pick(R, "missing"));
+  const vtab =
+    row("Drept pe an", vac("entitled")) + row("Reportat", vac("carried")) + row("Folosit", vac("used")) +
+    row("Planificat", vac("planned")) + row("Rămas", vac("remaining"), "tot");
+  const days = R.days.filter(d => !d.future && !(d.kind === "weekend" && !d.has));
+  const rows = days.map(d => {
+    const dt = d.iso ? `${WD[d.wd !== undefined ? d.wd : (new Date(d.iso + "T12:00:00").getDay() + 6) % 7]} ${d.iso.slice(8)}.${d.iso.slice(5, 7)}` : esc(d.d);
+    const off = d.kind !== "work";
+    const tp = d.missing ? "Fără pontaj" : (KIND[d.kind] || d.kind);
+    return `<tr class="${d.missing ? "miss" : off ? "off" : ""}"><td>${esc(dt)}</td><td>${esc(tp)}</td><td>${esc(d.arrival || "–")}</td><td>${esc(d.departure || "–")}</td>` +
+      `<td>${esc(d.worked || "–")}</td><td>${esc(d.rested || "–")}</td><td>${esc(d.diff || "–")}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center;padding:14px">Nicio zi de afișat.</td></tr>`;
+  page.innerHTML =
+    `<header><h1>Pontix — <span>${esc(monthName)}</span>${R.employee ? `<small style="display:block;font-size:15px;font-weight:500;margin-top:4px">${esc(R.employee)}</small>` : ""}</h1>${R.locked ? `<div class="stamp">Luna închisă</div>` : ""}<div class="gen">Generat la<br>${esc(gen)}</div></header>` +
+    `<h2>Sumar</h2><div class="two"><table class="sum">${sum}</table><table class="sum">${counts}</table></div>` +
+    (R.vacation ? `<h2>Concediu${vac("year") ? " " + esc(vac("year")) : ""} (zile)</h2><table class="sum" style="max-width:340px">${vtab}</table>` : "") +
+    `<h2>Pe zile</h2><table class="days"><thead><tr><th>Zi</th><th>Tip</th><th>Sosire</th><th>Plecare</th><th>Lucrat</th><th>Pauză</th><th>+/−</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<div class="sign"><div>Angajat</div><div>Aprobat</div></div>`;
+})();
+</script>
+</body>
+</html>

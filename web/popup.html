@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Pontix</title>
+<style>
+/* valorile sunt copiate din css/tokens.css (fișier separat: se definesc o singură dată aici) */
+@font-face { font-family:"Inter"; src:url("fonts/InterVariable.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
+:root { color-scheme:dark;
+  --bg:#0f1115; --surface:#161a20; --surface-2:#1c2027; --surface-3:#232831; --surface-hover:#2a303b; --line:#262b34; --line-2:#343a46;
+  --text:#e8eaee; --muted:#8b92a0; --on-accent:#fff;
+  --accent:#7b97ff; --accent-solid:#4f6ef0; --accent-soft:rgba(123,151,255,.13);
+  --green:#6fcdb0; --orange:#dcb05a; --orange-bg:rgba(217,164,65,.12); --orange-line:rgba(217,164,65,.22); --red:#ec8a82;
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --ease:cubic-bezier(.22,.8,.24,1);
+  --r:10px; --r-lg:14px; --r-pill:99px; }
+* { box-sizing:border-box; margin:0; }
+html,body { height:100%; }
+body { font:14px/1.5 var(--font); font-feature-settings:'cv11','ss03'; -webkit-font-smoothing:antialiased; background:var(--bg); color:var(--text); user-select:none; overflow:hidden; }
+.card { width:100%; height:100%; padding:24px 24px 44px; display:none; flex-direction:column; gap:12px; border-top:2px solid var(--orange); }
+.card#idle, .card#confirm { border-top-color:var(--accent); }
+.card.on { display:flex; animation:in .45s var(--ease); }
+@keyframes in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.top { display:flex; align-items:center; gap:10px; }
+.badge { background:var(--orange-bg); color:var(--orange); border:1px solid var(--orange-line); font-weight:600; font-size:12px; letter-spacing:.9px; padding:6px 14px; border-radius:var(--r-pill); display:flex; align-items:center; gap:8px; }
+.badge.confirm { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+.hint { color:var(--muted); font-size:12px; text-align:center; margin-top:-4px; }
+.badge.idle { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+.badge i { width:8px; height:8px; border-radius:50%; background:currentColor; }
+h1 { font-size:20px; font-weight:600; letter-spacing:-.2px; margin-top:4px; }
+.time { font-size:46px; font-weight:600; letter-spacing:-1px; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--orange); }
+.time.idle { color:var(--accent); font-size:38px; }
+.sub { color:var(--muted); }
+.sub b { color:var(--red); font-weight:600; }
+.sub.idle b { color:var(--text); }
+.spacer { flex:1; min-height:4px; }
+.row { display:flex; gap:12px; }
+button { font:inherit; cursor:pointer; border:0; border-radius:var(--r); height:40px; padding:0 18px; font-weight:600; transition:transform .15s var(--ease), filter .2s, background .2s; }
+button:active { transform:scale(.98); } button:hover:not(:disabled) { filter:brightness(1.1); }
+.go { flex:1; background:var(--accent-solid); color:var(--on-accent); }
+.later { background:var(--surface-3); color:var(--text); box-shadow:inset 0 0 0 1px var(--line-2); }
+.local { flex:1.4; background:var(--surface-3); color:var(--text); box-shadow:inset 0 0 0 1px var(--line-2); }
+.row.idle .go { flex:1; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.err { font-size:12px; min-height:16px; color:var(--red); }
+.err.ok { color:var(--green); }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="card on" id="pause">
+  <div class="top"><span class="badge"><i></i>ÎN PAUZĂ</span></div>
+  <h1>Pauza a depășit limita permisă</h1>
+  <div class="time" id="t">00:00:00</div>
+  <div class="sub" id="s">…</div>
+  <div class="spacer"></div>
+  <div class="err" id="e"></div>
+  <div class="row"><button class="go" id="go">Începe lucrul</button><button class="later" id="later">Mai târziu</button></div>
+</div>
+<div class="card" id="confirm">
+  <div class="top"><span class="badge confirm"><i></i>PONTARE</span></div>
+  <h1 id="cq">Mergi în pauză?</h1>
+  <div class="sub" id="cs">Pontarea se trimite la server și nu se poate anula.</div>
+  <div class="spacer"></div>
+  <div class="err" id="ce"></div>
+  <div class="row"><button class="go" id="cyes">Da</button><button class="later" id="cno">Nu</button></div>
+  <div class="hint">Enter = Da · Esc = Nu</div>
+</div>
+<div class="card" id="idle">
+  <div class="top"><span class="badge idle"><i></i>INACTIV</span></div>
+  <h1>Ai fost inactiv</h1>
+  <div class="time idle" id="it">--:--–--:--</div>
+  <div class="sub idle" id="is">…</div>
+  <div class="spacer"></div>
+  <div class="err" id="ie"></div>
+  <div class="row idle"><button class="go" id="iwork">A fost lucru</button><button class="local" id="irest">Corectează local ca pauză</button></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const api = () => window.pywebview.api;
+const hms = s => [Math.floor(s/3600), Math.floor(s%3600/60), s%60].map(n => String(n).padStart(2,"0")).join(":");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let mode = null, idleKey = "", resolved = false;
+
+function showMode(m) {
+  if (m !== mode) { mode = m; $("pause").classList.toggle("on", m === "pause"); $("idle").classList.toggle("on", m === "idle"); $("confirm").classList.toggle("on", m === "confirm"); if (m === "confirm") { $("ce").textContent = ""; $("cyes").disabled = false; } }
+}
+async function poll() {
+  let info = { mode: "pause" };
+  try { info = (await api().popup_info()) || info; } catch (e) {}
+  const m = info.mode === "idle" ? "idle" : info.mode === "confirm" ? "confirm" : "pause";
+  showMode(m);
+  if (m === "confirm") {
+    try {
+      const s = await api().state(), cd = s.cooldown_s || 0;
+      $("cq").textContent = s.status === "WORK" ? "Mergi în pauză?" : "Începe lucrul?";
+      $("cyes").disabled = cd > 0;
+      $("cyes").textContent = cd > 0 ? `Da · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : "Da";
+    } catch (e) {}
+    return;
+  }
+  if (m === "idle") {
+    const key = `${info.idle_from}|${info.idle_to}|${info.idle_min}`;
+    if (key !== idleKey) { idleKey = key; resolved = false; $("ie").textContent = ""; $("iwork").disabled = $("irest").disabled = false; }
+    $("it").textContent = `${info.idle_from}–${info.idle_to}`;
+    $("is").innerHTML = `Ai fost inactiv <b>${esc(info.idle_from)}–${esc(info.idle_to)}</b> (<b>${esc(info.idle_min)} min</b>) cât erai pe WORKING. Serverul a numărat timpul ca lucru.`;
+    return;
+  }
+  try {
+    const s = await api().state();
+    $("t").textContent = hms(s.rested_s);
+    const over = Math.max(0, Math.floor((s.rested_s - s.break_s) / 60));
+    $("s").innerHTML = `Pauză permisă pe zi: ${Math.round(s.break_s/60)} min. Depășită cu <b>${over} min</b>.`;
+    const cd = s.cooldown_s || 0, g = $("go");
+    g.disabled = cd > 0;
+    g.textContent = cd > 0 ? `Începe lucrul · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : "Începe lucrul";
+  } catch (e) {}
+}
+$("go").onclick = async () => { const r = await api().popup_toggle(); if (r && !r.ok) $("e").textContent = r.error; };
+$("later").onclick = () => api().close_popup();
+// confirmarea pontării (scurtătura globală): abia „Da” trimite pontarea
+let confirming = false;
+async function confirmYes() {
+  if (confirming || $("cyes").disabled) return;
+  confirming = true;
+  try { const r = await api().confirm_toggle(); if (r && !r.ok) { $("ce").textContent = r.error || "Pontarea a eșuat."; } }
+  catch (e) { $("ce").textContent = "Pontarea a eșuat."; }
+  confirming = false;
+}
+$("cyes").onclick = confirmYes;
+$("cno").onclick = () => api().confirm_cancel();
+document.addEventListener("keydown", e => {
+  if (mode !== "confirm") return;
+  if (e.key === "Enter") { e.preventDefault(); confirmYes(); }
+  else if (e.key === "Escape") { e.preventDefault(); api().confirm_cancel(); }
+});
+async function resolve(kind) {
+  if (resolved) return;
+  $("iwork").disabled = $("irest").disabled = true;
+  const e = $("ie");
+  try {
+    const r = await api().idle_resolve(kind);
+    if (r && r.ok) { resolved = true; e.className = "err ok"; e.textContent = r.note || "Salvat."; }
+    else { e.className = "err"; e.textContent = (r && r.error) || "Operația a eșuat."; $("iwork").disabled = $("irest").disabled = false; }
+  } catch (x) { e.className = "err"; e.textContent = "Operația a eșuat."; $("iwork").disabled = $("irest").disabled = false; }
+}
+$("iwork").onclick = () => resolve("work");
+$("irest").onclick = () => resolve("rest_local");
+window.addEventListener("pywebviewready", () => { poll(); setInterval(poll, 1000); });
+</script>
+</body>
+</html>

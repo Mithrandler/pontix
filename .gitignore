@@ -1,0 +1,24 @@
+# build / temporare
+dist/
+build/
+__pycache__/
+.pytest_cache/
+*.pyc
+_update/
+
+# date ale utilizatorului (NU se publică niciodată)
+**/Pontaj-date/
+**/Pontix-date/
+*.csv
+*.xlsx
+*.zip
+last_response.txt
+error.log
+
+# copii locale și note private
+backup-*/
+docs/web-backup-*/
+CLAUDE.md
+pontaj.html
+docs/PLAN-*.md
+docs/PROMPT-*.md

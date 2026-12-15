@@ -1,0 +1,13 @@
+Pontix
+Copyright 2026 Mithrandler
+
+This product includes third-party components:
+
+- Inter font (SIL OFL 1.1) - web/fonts/Inter-LICENSE.txt
+- Rajdhani font (SIL OFL 1.1) - web/fonts/Rajdhani-LICENSE.txt
+- pywebview (BSD-3-Clause)
+- pystray (LGPL-3.0)
+- Pillow (MIT-CMU/HPND)
+- requests (Apache-2.0)
+- truststore (MIT)
+- PyInstaller bootloader (GPL-2.0 with bootloader exception)

@@ -1,0 +1,96 @@
+/* Statistici: KPI, săptămâna, tabel Zile, grafice, harta anului. Prefix st- (nu atinge alte ecrane).
+   Fără derulare: fiecare sub-filă umple panoul (flex), elementele elastice (săptămâna, graficul, harta) iau spațiul rămas. */
+.st-head { flex-wrap: nowrap; }
+@media (max-width: 1360px) { .st-lbl { display: none; } .st-head .acts .pill-btn { width: var(--ctl-h); padding: 0; justify-content: center; } }
+@media (max-width: 860px) {
+  .st-head { gap: 6px; } .st-head .acts { gap: 4px; }
+  .st-head .tabs button { padding: 0 var(--sp-2); } .st-head .title { font-size: var(--fs-lg); }
+}
+.st-panel { padding: 16px; }
+.st-view { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 12px; }
+.st-view.on { display: flex; animation: rise .4s var(--ease) both; }
+.st-bar { display: flex; align-items: center; gap: 12px; flex: none; }
+
+/* ---------- Prezentare: 4 KPI egale + săptămâna + un rând de bilanț ---------- */
+.st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: none; }
+.st-kpi { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); padding: 12px 16px; }
+/* mini-grafice în colțul cardului */
+.st-sp { display: inline-flex; align-items: center; gap: 5px; text-transform: none; letter-spacing: 0; }
+.st-sp svg { display: block; overflow: visible; }
+.st-sp .l { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.st-sp .a { fill: var(--c); opacity: .13; } .st-sp circle { fill: var(--c); }
+.st-sp .tr { font-style: normal; font-size: 10px; } .st-sp .tr.pos { color: var(--green); } .st-sp .tr.neg { color: var(--red); }
+.st-kpi h4 { white-space: nowrap; } .st-kpi h4 > .st-sp { flex: none; }
+@media (max-width: 860px) { .st-sp { display: none; } .st-kpi h4 { letter-spacing: .4px; font-size: 11px; } }
+.st-kpi .big { font-size: 26px; margin: 4px 0 0; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.st-kpi .big > * { line-height: 32px; }
+/* „5 ore și 51 de minute”: se rupe pe 2 rânduri dacă nu încape, nu iese din card */
+.st-kpi .big:has(.st-words) { white-space: normal; }
+.st-kpi .st-words { font-size: 20px; letter-spacing: -.3px; line-height: 1.2 !important; }
+.st-unit { font-size: var(--fs); font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.st-kpi .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-bar-t { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; display: flex; margin: 4px 0; }
+.st-bar-t i { display: block; height: 100%; transform-origin: left; animation: st-fill .7s var(--ease) both; }
+.st-bar-t .w { background: var(--accent); } .st-bar-t .u { background: var(--green-solid); }
+.st-bar-t .p { background: color-mix(in srgb, var(--green-solid) 40%, var(--surface-3)); }
+@keyframes st-fill { from { transform: scaleX(0); } to { transform: none; } }
+.st-kpi .small { margin-top: auto; }
+@media (max-width: 860px) { .st-kpi { padding: 12px; } .st-kpi .big { font-size: 22px; } .st-kpi .st-words { font-size: 17px; } }
+
+/* săptămâna: ia tot spațiul rămas; barele se întind pe înălțime */
+.st-week { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; }
+.st-hsum { text-transform: none; letter-spacing: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-hsum b { color: var(--text); font-weight: 600; }
+.st-wk7 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 8px; }
+.st-wcol { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-md); border: 1px solid transparent; min-height: 0;
+           transition: background .15s, transform .15s var(--ease); }
+.st-wcol:hover { background: var(--surface-2); transform: translateY(-1px); }
+.st-wcol.today { border-color: var(--accent); background: var(--accent-soft); }
+.st-wcol.future { opacity: .55; }
+.st-wcol .wtrack { position: relative; width: 70%; max-width: 40px; flex: 1; min-height: 16px; border-radius: var(--r-sm); background: var(--surface-2); overflow: hidden; }
+.st-wcol.today .wtrack { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.st-wcol .wfill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); border-radius: 8px 8px 0 0; background: var(--green-solid);
+                  transform-origin: bottom; animation: grow .7s var(--ease) both; animation-delay: calc(var(--i) * 40ms + 150ms); }
+.st-wcol .wfill.low { background: var(--red-solid); } .st-wcol .wfill.live { background: var(--accent); }
+.st-wcol .wtgt { position: absolute; left: 0; right: 0; bottom: var(--t); border-top: 1.5px dashed var(--muted); }
+.st-wcol .wd { font-size: var(--fs-sm); font-weight: 650; color: var(--muted); } .st-wcol.today .wd { color: var(--accent); }
+.st-wcol .wv { font-size: var(--fs-sm); font-weight: 600; } .st-wcol .wdf { font-size: var(--fs-xs); font-weight: 600; min-height: 16px; }
+
+/* un rând de bilanț sub săptămână */
+.st-foot { flex: none; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--fs-sm); color: var(--muted); padding: 0 4px; }
+.st-foot b { color: var(--text); font-weight: 600; margin-left: 2px; } .st-foot b.neg { color: var(--red); } .st-foot b.pos { color: var(--green); }
+
+/* ---------- Zile (o săptămână pe ecran) ---------- */
+.st-tblwrap { flex: 1; min-height: 0; }
+.st-tbl { width: 100%; border-collapse: separate; border-spacing: 0; }
+.st-tbl th { text-align: right; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line-2); }
+.st-tbl td { padding: 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.st-tbl tfoot td { border-bottom: 0; border-top: 1px solid var(--line-2); font-weight: 600; color: var(--text); }
+.st-tbl tfoot td:first-child { color: var(--muted); font-weight: 500; }
+@media (max-height: 600px) { .st-tbl th, .st-tbl td { padding: 5px 8px; } }
+@media (max-width: 860px) { .st-root .st-bar .seg button { padding: 0 var(--sp-2); } }
+.st-tbl th:first-child, .st-tbl td:first-child { text-align: left; }
+.st-tbl tbody tr { cursor: pointer; transition: background .15s; } .st-tbl tbody tr:hover { background: var(--surface-2); }
+.st-tbl td .tag { margin-left: 8px; padding: 0 8px; }
+.st-tbl tr.st-today td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.st-tbl tr.prior-row td { color: var(--muted); background: var(--surface-2); }
+
+/* ---------- Grafice (unul pe ecran, desenat la dimensiunea .st-cv) ---------- */
+.st-legend { display: flex; gap: 16px; font-size: var(--fs-sm); color: var(--muted); align-items: center; white-space: nowrap; }
+.st-legend i:not(.info) { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.st-legend .c-work { background: var(--green-solid); } .st-legend .c-rest { background: var(--orange-solid); } .st-legend .c-over { background: var(--red-solid); }
+@media (max-width: 860px) { .st-legend { gap: 10px; } }
+.st-cv { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.st-cv svg { position: absolute; inset: 0; display: block; }
+.st-cv svg .grid { stroke: var(--line); stroke-width: 1; } .st-cv svg .zero { stroke: var(--muted); stroke-width: 1.2; }
+.st-cv svg .lim { stroke: var(--red-solid); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.st-cv svg .ax { fill: var(--muted); font-size: 10px; } .st-cv svg .lbl { font-size: var(--fs-xs); fill: var(--text); }
+.st-cv svg .neg-t { fill: var(--red); font-size: var(--fs-xs); font-weight: 650; } .st-cv svg .pos-t { fill: var(--green); font-size: var(--fs-xs); font-weight: 650; }
+.st-cv svg .track { fill: var(--surface); opacity: .7; }
+.st-cv .c-work { fill: var(--green-solid); } .st-cv .c-rest { fill: var(--orange-solid); } .st-cv .c-over { fill: var(--red-solid); }
+.st-cv .l-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.st-cv .a-pos { fill: var(--green-solid); opacity: .22; } .st-cv .a-neg { fill: var(--red-solid); opacity: .25; }
+.st-cv svg .endlbl { font-size: 13px; font-weight: 700; } .st-cv svg .endlbl.neg { fill: var(--red); } .st-cv svg .endlbl.pos { fill: var(--green); }
+.st-cv .dot-pos { fill: var(--green-solid); } .st-cv .dot-neg { fill: var(--red-solid); }
+.st-cv svg [data-tip] { transition: filter .15s; } .st-cv svg [data-tip]:hover { filter: brightness(1.2); }
+.st-cv svg .crow { cursor: pointer; } .st-cv svg .crow:hover .lbl { font-weight: 700; }

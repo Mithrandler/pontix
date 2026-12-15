@@ -1,0 +1,30 @@
+/* Tokenuri de design — SINGURUL loc cu valori de culoare. Restul CSS-ului folosește doar var(--…). */
+@font-face { font-family: "Rajdhani"; src: url("../fonts/Rajdhani-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }   /* doar cronometrul din Azi (OFL) */
+@font-face { font-family: "Inter"; src: url("../fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+:root {
+  color-scheme: dark;
+  /* suprafețe */
+  --bg: #0f1115; --surface: #161a20; --surface-2: #1c2027; --surface-3: #232831; --surface-hover: #2a303b;
+  --line: #262b34; --line-2: #343a46; --line-hover: #333a47; --weekend: #12151a;
+  /* text */
+  --text: #e8eaee; --muted: #8b92a0; --on-accent: #fff;
+  /* accent */
+  --accent: #7b97ff; --accent-solid: #4f6ef0; --accent-soft: rgba(123,151,255,.13); --focus: rgba(123,151,255,.35);
+  --accent-glow: 0 10px 26px -12px rgba(79,110,240,.8);
+  /* stări (doar accente mici) */
+  --green: #6fcdb0; --green-bg: rgba(91,192,160,.12); --green-line: rgba(91,192,160,.22); --green-solid: #4fb394;
+  --orange: #dcb05a; --orange-bg: rgba(217,164,65,.12); --orange-line: rgba(217,164,65,.22); --orange-solid: #d9a441;
+  --red: #ec8a82; --red-bg: rgba(229,115,107,.12); --red-solid: #d9645c;
+  --grey-solid: #565d6b;
+  /* umbre (doar pentru elemente plutitoare) */
+  --shadow: none; --shadow-pop: 0 24px 64px rgba(0,0,0,.5);
+  /* tipografie, raze, spațieri */
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: Consolas, monospace;
+  --fs-xs: 11px; --fs-sm: 12px; --fs: 14px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 20px;
+  --r-sm: 8px; --r: 10px; --r-md: 12px; --r-lg: 14px; --r-pill: 99px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px;
+  --fs-2xl: 24px; --r-xl: 18px; --ctl-h: 34px;   /* înălțimea standard a butoanelor și câmpurilor */
+  /* mișcare */
+  --ease: cubic-bezier(.22,.8,.24,1);
+}
