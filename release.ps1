@@ -17,7 +17,7 @@ $tag = "v$version"
 
 if (-not $SkipBuild) {
     [Environment]::CurrentDirectory = $root
-    cmd /c "cd /d `"$root`" && echo.| build.bat"
+    cmd /c "cd /d `"$root`" && echo.| `"$root\build.bat`""
     if ($LASTEXITCODE -ne 0) { throw "build.bat a esuat ($LASTEXITCODE)" }
 }
 $exe = Join-Path $root "dist\Pontix\Pontix.exe"
