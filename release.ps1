@@ -28,8 +28,10 @@ Write-Host "SHA-256: $hash"
 $tokFile = Join-Path ([Environment]::GetFolderPath('Desktop')) "git.txt"
 if (-not (Test-Path $tokFile)) { throw "lipseste $tokFile" }
 $lines = @(Get-Content $tokFile | Where-Object { $_.Trim() -ne "" } | ForEach-Object { $_.Trim() })
-if ($lines.Count -lt 2) { throw "git.txt trebuie sa aiba utilizator (linia 1) si token (linia 2)" }
-$token = $lines[1]
+# tokenul = linia care arata ca un token GitHub (gho_/ghp_/github_pat_...); altfel ultima linie
+$token = @($lines | Where-Object { $_ -match '^(gh[opsur]_|github_pat_)' }) | Select-Object -First 1
+if (-not $token -and $lines.Count -gt 0) { $token = $lines[-1] }
+if (-not $token) { throw "git.txt nu contine un token" }
 
 function Hide-Token([string]$s) {
     if ($token) { return $s.Replace($token, "***") }
