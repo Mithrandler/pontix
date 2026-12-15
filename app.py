@@ -47,7 +47,6 @@ try:
     import hotkey
     import i18n
     import idle
-    import logo
     import single
     from controller import Controller
     from core import REST, WORK, load_config
@@ -90,8 +89,11 @@ def session_ending() -> bool:
 
 
 def make_icon(color: str) -> Image.Image:
-    """Sigla Pontix (ceas cu bifă) la 64 px; cadranul și acele au culoarea stării."""
-    return logo.draw_logo(256, ring=color, hands=color).resize((64, 64), Image.LANCZOS)
+    """Bulină plină în culoarea stării (verde = lucru, galben = pauză, gri = nimic), 64 px.
+    Desenată la 256 px și micșorată, ca marginea să fie netedă în taskbar."""
+    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse((16, 16, 240, 240), fill=color, outline=(0, 0, 0, 90), width=10)
+    return img.resize((64, 64), Image.LANCZOS)
 
 
 def log_error(text: str) -> None:
