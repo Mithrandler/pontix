@@ -16,8 +16,12 @@ $repo = $Matches[1]
 $tag = "v$version"
 
 if (-not $SkipBuild) {
-    cmd /c "echo.| build.bat"
+    [Environment]::CurrentDirectory = $root
+    cmd /c "cd /d `"$root`" && echo.| build.bat"
+    if ($LASTEXITCODE -ne 0) { throw "build.bat a esuat ($LASTEXITCODE)" }
 }
+$exe = Join-Path $root "dist\Pontix\Pontix.exe"
+if (-not $SkipBuild -and (Get-Item $exe).LastWriteTime -lt (Get-Date).AddMinutes(-30)) { throw "Pontix.exe nu pare reconstruit" }
 $zip = Join-Path $root "dist\Pontix.zip"
 if (-not (Test-Path $zip)) { throw "dist\Pontix.zip lipseste" }
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
