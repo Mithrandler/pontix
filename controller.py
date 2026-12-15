@@ -13,13 +13,14 @@ from pathlib import Path
 from typing import Callable
 
 import datadir
+from i18n import LANGS, dur as _dur_text, month_name, norm_lang, tr, weekday
 from version import APP, VERSION
 from core import (REST, WORK, DAY_OFF_KINDS, TARGET, CurlError, Store, balance, day_cell,
                   day_segments, default_start, default_week_targets, vacation_summary, estimated_departure, fmt, fmt_hm, load_config, mask_url,
                   Prior, month_report, parse_curl, parse_server_state, parse_server_times, parse_server_user,
                   report_csv, save_config, schedule_text, summarize_day, ro_holiday_names, vacation_accrued)
 
-LABELS = {WORK: "WORKING", REST: "RESTING", None: "În afara programului"}
+LABELS = {WORK: "WORKING", REST: "RESTING"}      # valorile serverului (afișarea: Controller.label(), tradusă)
 _AUTO = object()      # „construiește POST-ul din config"
 MONTHS_RO = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august",
              "septembrie", "octombrie", "noiembrie", "decembrie"]
@@ -82,6 +83,29 @@ class Controller:
         except OSError:
             pass
         self.backup_daily()
+
+    # ---- limbă ----
+    @property
+    def lang(self) -> str:
+        return norm_lang(self.cfg.get("lang"))
+
+    def _t(self, key: str, **kw) -> str:
+        return tr(key, self.lang, **kw)
+
+    def label(self, st) -> str:
+        return self._t({WORK: "label.working", REST: "label.resting"}[st]) if st else self._t("label.none")
+
+    def _curl_err(self, e: CurlError) -> str:
+        return self._t(e.key) if getattr(e, "key", "") else str(e)
+
+    def set_lang(self, code) -> dict:
+        """Salvează limba ("ro" | "en") imediat; întoarce și starea, ca UI să se repicte fără repornire."""
+        if code not in LANGS:
+            return {"ok": False, "error": self._t("err.lang")}
+        with self.lock:
+            self.cfg["lang"] = code
+            save_config(self.folder, self.cfg)
+        return {"ok": True, "lang": code, "state": self.state()}
 
     def _late_min(self, now: datetime, arrival: datetime | None) -> int:
         """Minute de întârziere față de începutul programului (sosirea, sau acum dacă n-ai pontat încă)."""
@@ -154,11 +178,11 @@ class Controller:
             ws = self.cfg.get("work_start", "08:00")
             # începutul real: sosirea de azi (flexibil până la limita de întârziere), altfel ora standard
             start_txt = f"{s.arrival:%H:%M}" if s.arrival else ws
-            sched, sched_d = schedule_text(start_txt, tgt, self.break_td) if tgt else ("", "")
+            sched, sched_d = schedule_text(start_txt, tgt, self.break_td, self.lang) if tgt else ("", "")
             late_min = self._late_min(now, s.arrival) if tgt else 0
             late_over = late_min > int(self.cfg.get("late_limit_min", 60))
             if tgt and late_min > 0:
-                sched_d += f" · întârziere {late_min} min" + (" — anunță!" if late_over else "")
+                sched_d += self._t("sched.late", n=late_min) + (self._t("sched.late_warn") if late_over else "")
             start, carry_in = self._start(now), self._carry_in()
             month = month_report(self.store, now.year, now.month, now, start, carry_in)
             total = balance(self.store, start, now.date(), now, carry_in)
@@ -175,7 +199,7 @@ class Controller:
                 "today_over_min": over_min, "total_live_min": _mins(prev) + over_min,
                 # valori exacte, în secunde (pentru tooltip-urile „exact” din UI)
                 "today_over_s": max(0, _secs(s.diff)), "total_prev_s": _secs(prev), "total_live_s": _secs(prev) + max(0, _secs(s.diff)),
-                "status": st, "label": LABELS[st], "dry_run": self.dry_run,
+                "status": st, "label": self.label(st), "dry_run": self.dry_run, "lang": self.lang,
                 "configured": self.configured,
                 "worked": fmt(s.worked), "rested": fmt(s.rested),
                 "worked_s": _secs(s.worked), "rested_s": _secs(s.rested),
@@ -194,7 +218,7 @@ class Controller:
                 "today": fmt(s.diff, True), "today_neg": s.diff < timedelta(),
                 "month": fmt_hm(month.diff, True), "month_neg": month.diff < timedelta(),
                 "total": fmt_hm(total, True), "total_neg": total < timedelta(),
-                "next_label": "Mergi în pauză" if st == WORK else "Începe lucrul",
+                "next_label": self._t("next.pause" if st == WORK else "next.start"),
                 # ținta reală de azi (0 în weekend / sărbători / concediu) și motivul, pentru ecranul Azi
                 "today_target_s": _secs(tgt), "day_off": self._day_off_label(now.date()),
                 "today_iso": now.date().isoformat(),
@@ -208,25 +232,24 @@ class Controller:
         """De ce nu e zi lucrătoare: „Sf. Andrei” / „Concediu” / „Zi liberă” / „Weekend”; "" dacă e zi lucrătoare."""
         if self.store.is_workday(d):
             return ""
-        hol = ro_holiday_names(d.year).get(d)
+        hol = ro_holiday_names(d.year, self.lang).get(d)
         if hol:
-            return f"Sărbătoare legală · {hol}"
+            return self._t("dayoff.holiday", name=hol)
         off = self.store.days_off.get(d, "")
         if off == "CONCEDIU":
-            return "Concediu"
+            return self._t("dayoff.concediu")
         if off == "LIBER":
-            return "Zi liberă"
+            return self._t("dayoff.liber")
         if off == "LEGAL":
-            return "Eveniment familial"
-        return "Weekend" if d.weekday() >= 5 else "Zi fără program"
+            return self._t("dayoff.legal")
+        return self._t("dayoff.weekend") if d.weekday() >= 5 else self._t("dayoff.none")
 
     # ---- luni închise ----
     def _locked(self, d: date) -> bool:
         return f"{d.year:04d}-{d.month:02d}" in (self.cfg.get("locked_months") or [])
 
-    @staticmethod
-    def _lock_error(d: date) -> dict:
-        return {"ok": False, "error": f"Luna {d.month:02d}.{d.year} e închisă. Redeschide-o din Bilanț."}
+    def _lock_error(self, d: date) -> dict:
+        return {"ok": False, "error": self._t("err.locked", m=f"{d.month:02d}", y=d.year)}
 
     def _set_lock(self, year: int, month: int, lock: bool) -> dict:
         key = f"{int(year):04d}-{int(month):02d}"
@@ -248,14 +271,12 @@ class Controller:
     def toggle(self) -> dict:
         with self.lock:
             if not self.configured:
-                return {"ok": False, "need_setup": True,
-                        "error": "Lipește comanda curl în Setări înainte de prima pontare."}
+                return {"ok": False, "need_setup": True, "error": self._t("err.need_setup")}
             now = self.clock().replace(microsecond=0)
             wait = self.cooldown_s(now)
             if wait:
                 m, s = divmod(wait, 60)
-                return {"ok": False, "cooldown_s": wait,
-                        "error": f"Poți comuta din nou peste {m}:{s:02d} (minim 2 minute între comutări)."}
+                return {"ok": False, "cooldown_s": wait, "error": self._t("err.cooldown", t=f"{m}:{s:02d}")}
             local_kind = self.store.next_kind(now)
             kind, note = local_kind, ""
             if not self.dry_run:
@@ -264,26 +285,23 @@ class Controller:
                 except Exception as e:  # mesaj fără URL/token
                     code = getattr(getattr(e, "response", None), "status_code", None)
                     detail = f"HTTP {code}" if code else type(e).__name__
-                    return {"ok": False, "error": f"POST eșuat, nimic salvat ({detail})."}
+                    return {"ok": False, "error": self._t("err.post", detail=detail)}
                 self._save_response(body)       # ultimul răspuns al serverului, local, pentru diagnostic
                 self._learn_name(body)
                 server = parse_server_state(body)
                 if server is None:
                     # ex. serverul răspunde „0" când refuză comutarea (sub 2 minute): nu scriem nimic
                     short = (body or "").strip()
-                    seen = f" (răspuns: {short})" if short and len(short) <= 40 and "\n" not in short \
+                    seen = self._t("err.seen", x=short) if short and len(short) <= 40 and "\n" not in short \
                         and "http" not in short.lower() else ""
-                    return {"ok": False, "refused": True,
-                            "error": f"Serverul nu a confirmat comutarea{seen}; nimic salvat. "
-                                     "Dacă a trecut sub 2 minute de la ultima, mai încearcă puțin mai târziu."}
+                    return {"ok": False, "refused": True, "error": self._t("err.refused", seen=seen)}
                 else:
                     kind = server
                     if server != local_kind:
-                        note = f"Serverul e pe {LABELS[server]}; am înregistrat starea serverului."
+                        note = self._t("note.server_state", state=self.label(server))
                     times = parse_server_times(body)
                     if times:
-                        note = (note + " " if note else "") + (
-                            f"Server: lucrat {fmt(times[0])}, pauză {fmt(times[1])}.")
+                        note = (note + " " if note else "") + self._t("note.server_times", w=fmt(times[0]), r=fmt(times[1]))
             self.store.add_event(now, kind)
             r = {"ok": True, "note": note, "state": self.state()}
             if kind == REST:
@@ -318,15 +336,15 @@ class Controller:
             if step(total) > last_step:
                 self.cfg["over_step"] = f"{day}:{step(total)}"
                 if total < 0:
-                    out.append(f"Ai mai recuperat o oră. Mai ai de recuperat {self._ro_dur(total)}.")
+                    out.append(self._t("notif.hour_more", d=self._d(total)))
                 elif total > 0:
-                    out.append(f"Ai {self._ro_dur(total)} în plus în total. Ce lucrezi acum e în plus.")
+                    out.append(self._t("notif.extra", d=self._d(total)))
             elif not last.startswith(day + ":"):
                 self.cfg["over_step"] = f"{day}:{last_step}"           # punctul de plecare al zilei (fără notificare)
                 save_config(self.folder, self.cfg)
             if prev < 0 <= total and self.cfg.get("zero_shown") != day:
                 self.cfg["zero_shown"] = day
-                out.append("Ești la zi! Ai recuperat toate orele. De acum, ce lucrezi e în plus.")
+                out.append(self._t("notif.zero"))
             if out:
                 save_config(self.folder, self.cfg)
             return out
@@ -341,14 +359,14 @@ class Controller:
             if s.work_raw < timedelta(minutes=int(self.cfg.get("break_warn_min", 420))) or s.rested >= self.break_td:
                 return ""
             left = -(-int((self.break_td - s.rested).total_seconds()) // 60)       # minute rămase, rotunjite în sus
-            return self._once_per_day("break_warn_shown", now, f"Mai ai {self._ro_dur(left)} de pauză pe care nu ți-ai luat.")
+            return self._once_per_day("break_warn_shown", now, self._t("notif.break_warn", d=self._d(left)))
 
     def break_left_text(self, now: datetime) -> str:
         """Textul memento-ului de la ora pauzei: câte minute din pauza obligatorie nu au fost luate încă."""
         with self.lock:
             s = summarize_day(self.store, now.date(), now)
             left = max(1, -(-int((self.break_td - s.rested).total_seconds()) // 60))
-            return f"Mai ai {self._ro_dur(left)} de pauză pe care nu ți-ai luat. E obligatorie, intră în program."
+            return self._t("notif.break_left", d=self._d(left))
 
     def take_done_message(self, now: datetime) -> str:
         """„Ai făcut cele 8 ore” — o singură dată pe zi."""
@@ -357,21 +375,19 @@ class Controller:
 
     # ---- mesaje de final de zi / program gata ----
     @staticmethod
-    def _ro_dur(minutes: int) -> str:
-        """Ca P.roDur din JS: „5 ore și 38 de minute”, „1 oră”, „20 de minute”."""
-        def unit(n: int, one: str, many: str) -> str:
-            return f"1 {one}" if n == 1 else (f"{n} {many}" if n == 0 or 1 <= n % 100 <= 19 else f"{n} de {many}")
-        a = abs(int(round(minutes)))
-        h, m = divmod(a, 60)
-        H, M = unit(h, "oră", "ore"), unit(m, "minut", "minute")
-        return f"{H} și {M}" if h and m else H if h else M if m else "0 minute"
+    def _ro_dur(minutes: int, lang: str = "ro") -> str:
+        """Ca P.roDur din JS: „5 ore și 38 de minute”, „1 oră” (RO) / „5 hours and 38 minutes” (EN)."""
+        return _dur_text(minutes, lang)
+
+    def _d(self, minutes: int) -> str:
+        return _dur_text(minutes, self.lang)
 
     def _balance_text(self, total_min: int) -> str:
         if total_min < 0:
-            return f"Ai de recuperat {self._ro_dur(total_min)}."
+            return self._t("bal.neg", d=self._d(total_min))
         if total_min > 0:
-            return f"Ai în plus {self._ro_dur(total_min)}."
-        return "Ești la zi."
+            return self._t("bal.pos", d=self._d(total_min))
+        return self._t("bal.zero")
 
     def _farewell(self, today: date) -> str:
         """Salutul după ce urmează: concediu programat → „Concediu plăcut”, sărbători → zile libere,
@@ -381,20 +397,20 @@ class Controller:
             gap.append(d)
             d += timedelta(days=1)
         if not gap:
-            return "Seară bună!"
-        back = f"Ne vedem {['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'][d.weekday()]}, {d.day} {MONTHS_RO[d.month - 1]}."
+            return self._t("fw.evening")
+        back = self._t("fw.back", wd=weekday(d.weekday(), self.lang), d=d.day, mon=month_name(d.month, self.lang))
         if any(self.store.days_off.get(x) == "CONCEDIU" for x in gap):
-            return f"Concediu plăcut! {back}"
+            return self._t("fw.vacation", back=back)
         hol = []
         for x in gap:
-            n = ro_holiday_names(x.year).get(x)
+            n = ro_holiday_names(x.year, self.lang).get(x)
             if n and n not in hol:
                 hol.append(n)
         if hol:
-            return f"Zile libere plăcute ({', '.join(hol)})! {back}"
+            return self._t("fw.holidays", hol=", ".join(hol), back=back)
         if any(self.store.days_off.get(x) in ("LIBER", "LEGAL") for x in gap):
-            return f"Zi liberă plăcută! {back}"
-        return "Weekend plăcut!" if all(x.weekday() >= 5 for x in gap) else f"Zile libere plăcute! {back}"
+            return self._t("fw.dayoff", back=back)
+        return self._t("fw.weekend") if all(x.weekday() >= 5 for x in gap) else self._t("fw.days", back=back)
 
     def end_of_day_message(self, now: datetime) -> str:
         """Pauză după ce ai lucrat azi cel puțin end_day_min (7:45) = final de zi: bilanțul zilei + salut."""
@@ -407,9 +423,8 @@ class Controller:
         prev = balance(self.store, start, now.date() - timedelta(days=1), now, carry_in)
         today_diff = s.worked - s.target                      # ziua de azi, ca și cum s-ar încheia acum
         total = _mins(prev) + _mins(today_diff)               # din aceleași minute care se afișează (fără rest de secunde)
-        dtxt = fmt_hm(today_diff, True) if abs(today_diff) >= timedelta(minutes=1) else "exact"
-        return (f"{self._farewell(now.date())} Azi: {fmt_hm(s.worked)} lucrat ({dtxt}). "
-                f"{self._balance_text(total)}")
+        dtxt = fmt_hm(today_diff, True) if abs(today_diff) >= timedelta(minutes=1) else self._t("eod.exact")
+        return self._t("eod.msg", fw=self._farewell(now.date()), w=fmt_hm(s.worked), d=dtxt, bal=self._balance_text(total))
 
     def done_message(self, now: datetime) -> str:
         """Ținta zilei atinsă (ex. 8 h): mesajul notificării; "" dacă nu e cazul (zi liberă / încă nu)."""
@@ -419,13 +434,13 @@ class Controller:
         s = summarize_day(self.store, now.date(), now)
         if not tgt or s.worked < tgt:
             return ""
-        brk = (f"Pauză {fmt_hm(s.rested)}." if s.rested >= self.break_td
-               else f"Pauză doar {fmt_hm(s.rested)} din {fmt_hm(self.break_td)} (obligatorie, intră în program).")
+        brk = (self._t("done.break_ok", t=fmt_hm(s.rested)) if s.rested >= self.break_td
+               else self._t("done.break_short", t=fmt_hm(s.rested), b=fmt_hm(self.break_td)))
         prev = balance(self.store, self._start(now), now.date() - timedelta(days=1), now, self._carry_in())
-        rest = f" Dacă mai rămâi, recuperezi din cele {self._ro_dur(_mins(prev))}." if prev < timedelta() else ""
+        rest = self._t("done.rest", d=self._d(_mins(prev))) if prev < timedelta() else ""
         h, m = divmod(_mins(tgt), 60)
-        ore = f"{h} ore" if not m else f"{fmt_hm(tgt)} ore"
-        return f"Ai făcut cele {ore} de azi ✓ {brk}{rest}"
+        ore = self._t("done.hours", n=h if not m else fmt_hm(tgt))
+        return self._t("done.msg", ore=ore, brk=brk, rest=rest)
 
     def _learn_name(self, body: str) -> None:
         """Dacă numele angajatului nu e completat, îl ia din răspunsul serverului."""
@@ -465,7 +480,7 @@ class Controller:
             "autostart": bool(c["autostart"]), "pause_popup": bool(c["pause_popup"]), "hotkey_on": bool(c.get("hotkey_on", True)),
             "update_check": bool(c.get("update_check", True)), "version": VERSION, "app_name": APP,
             "popup_repeat_min": int(c["popup_repeat_min"]), "dry_run": bool(c["dry_run"]),
-            "forced_dry": self.force_dry,
+            "forced_dry": self.force_dry, "lang": self.lang,
         }
 
     def finish_setup(self, curl: str, carry_in_min, vacation_days=None, vacation_left=None,
@@ -480,7 +495,7 @@ class Controller:
             vac = int(self.cfg["vacation_days_per_year"] if vacation_days in (None, "") else vacation_days)
             left = vac if vacation_left in (None, "") else int(vacation_left)
             if not 0 <= vac <= 60 or not 0 <= left <= 120:
-                return {"ok": False, "error": "Zilele de concediu: între 0 și 60 pe an."}
+                return {"ok": False, "error": self._t("err.vac_year")}
             # „câte zile mai ai acum” = disponibile AZI (cum le spune HR); concediul se acumulează lunar,
             # deci azi ai acumulat doar o parte din drept: folosite = acumulat − disponibile (restul = reportate)
             acc = vacation_accrued(vac, self.clock().year, self.clock().date())
@@ -489,7 +504,7 @@ class Controller:
             else:
                 used_before, carried = (int(round(acc - left)), 0) if left <= acc else (0, int(round(left - acc)))
             if carried > 60:
-                return {"ok": False, "error": "Zilele rămase sunt prea multe față de totalul pe an."}
+                return {"ok": False, "error": self._t("err.vac_left")}
             new = dict(self.cfg)
             curl = (curl or "").strip()
             if curl:
@@ -497,11 +512,11 @@ class Controller:
             elif test_mode:
                 new["dry_run"] = True          # fără conexiune: nu se trimite nimic către server
             elif not (self.cfg.get("url") or self.dry_run):
-                return {"ok": False, "error": "Lipește comanda curl a firmei sau alege modul test."}
+                return {"ok": False, "error": self._t("err.need_curl")}
         except CurlError as e:
-            return {"ok": False, "error": str(e)}
+            return {"ok": False, "error": self._curl_err(e)}
         except (ValueError, TypeError):
-            return {"ok": False, "error": "Orele de la început trebuie să fie un număr."}
+            return {"ok": False, "error": self._t("err.carry_num")}
         with self.lock:
             new["carry_in_min"] = minutes
             new.update(vacation_days_per_year=vac, vacation_carryover_days=carried,
@@ -521,7 +536,7 @@ class Controller:
         try:
             p = parse_curl(text)
         except CurlError as e:
-            return {"ok": False, "error": str(e)}
+            return {"ok": False, "error": self._curl_err(e)}
         return {"ok": True, "method": p["method"], "url_masked": mask_url(p["url"]),
                 "headers_n": len(p["headers"]), "has_body": bool(p["body"])}
 
@@ -537,13 +552,13 @@ class Controller:
                     raise ValueError("week")
                 wk_min = [int(round(float(x) * 60)) for x in week]
                 if any(not 0 <= m <= 24 * 60 for m in wk_min):
-                    return {"ok": False, "error": "Fiecare zi: între 0 și 24 de ore."}
+                    return {"ok": False, "error": self._t("err.week_day")}
                 target_min = wk_min[0]
                 new["week_target_min"] = wk_min
             else:
                 target_min = int(round(float(p["target_h"]) * 60))
                 if not 60 <= target_min <= 24 * 60:
-                    return {"ok": False, "error": "Ținta trebuie să fie între 1 și 24 de ore."}
+                    return {"ok": False, "error": self._t("err.target")}
                 wk = new.get("week_target_min")
                 if isinstance(wk, (list, tuple)) and len(wk) == 7:   # L-V urmează ținta, S/D rămân
                     new["week_target_min"] = [target_min] * 5 + [int(wk[5]), int(wk[6])]
@@ -551,7 +566,7 @@ class Controller:
             carry = int(p.get("vacation_carry", new["vacation_carryover_days"]))
             before = int(p.get("vacation_used_before", self.settings()["vacation_used_before"]) or 0)
             if not 0 <= vac <= 60 or not 0 <= carry <= 60 or not 0 <= before <= 60:
-                return {"ok": False, "error": "Zilele de concediu: între 0 și 60."}
+                return {"ok": False, "error": self._t("err.vac60")}
             new.update(vacation_used_before=before, vacation_used_before_year=self.clock().year)
             rs, re_ = p.get("remind_start", new["remind_start"]), p.get("remind_end", new["remind_end"])
             _hhmm(rs), _hhmm(re_)
@@ -566,7 +581,7 @@ class Controller:
                        break_warn_on=bool(p.get("break_warn_on", new.get("break_warn_on", True))))
             idle_min = int(p.get("idle_min", new["idle_min"]))
             if not 1 <= idle_min <= 240:
-                return {"ok": False, "error": "Inactivitate: între 1 și 240 de minute."}
+                return {"ok": False, "error": self._t("err.idle")}
             new.update(vacation_days_per_year=vac, vacation_carryover_days=carry,
                        remind_start=rs, remind_end=re_, idle_min=idle_min,
                        remind_start_on=bool(p.get("remind_start_on", new["remind_start_on"])),
@@ -575,21 +590,25 @@ class Controller:
             break_min = int(p["break_min"])
             repeat = int(p["popup_repeat_min"])
             if not 0 <= break_min <= 240:
-                return {"ok": False, "error": "Pauza trebuie să fie între 0 și 240 de minute."}
+                return {"ok": False, "error": self._t("err.break")}
             if not 1 <= repeat <= 120:
-                return {"ok": False, "error": "Repetarea popup-ului: între 1 și 120 de minute."}
+                return {"ok": False, "error": self._t("err.repeat")}
             start = (p.get("start_date") or "").strip()
             if start:
                 date.fromisoformat(start)
+            lang = p.get("lang", new.get("lang", "ro"))
+            if lang not in LANGS:
+                return {"ok": False, "error": self._t("err.lang")}
+            new["lang"] = lang
             new.update(target_min=target_min, break_min=break_min, popup_repeat_min=repeat,
                        carry_in_min=int(p["carry_in_min"]), start_date=start,
                        autostart=bool(p["autostart"]), pause_popup=bool(p["pause_popup"]), hotkey_on=bool(p.get("hotkey_on", new.get("hotkey_on", True))),
                        update_check=bool(p.get("update_check", new.get("update_check", True))),
                        dry_run=bool(p["dry_run"]))
         except CurlError as e:
-            return {"ok": False, "error": str(e)}
+            return {"ok": False, "error": self._curl_err(e)}
         except (KeyError, ValueError, TypeError):
-            return {"ok": False, "error": "Valori invalide în setări (verifică numerele și data AAAA-LL-ZZ)."}
+            return {"ok": False, "error": self._t("err.settings")}
         with self.lock:
             self.cfg = new
             save_config(self.folder, new)
@@ -603,7 +622,7 @@ class Controller:
             r = month_report(self.store, year, month, now, self._start(now), self._carry_in())
             prior_diff = r.prior.diff if r.prior else timedelta()
             days, running = [], r.carried + prior_diff
-            hol = ro_holiday_names(year)
+            hol = ro_holiday_names(year, self.lang)
             for c in r.cells:
                 s = c.summary
                 if c.counted and c.closed:
@@ -667,7 +686,7 @@ class Controller:
             until = date.fromisoformat(until_iso) if until_iso else nxt - timedelta(days=1)
             t = self.store.workday_target(first, until)
         except (ValueError, IndexError):
-            return {"ok": False, "error": "Luna trebuie să fie AAAA-LL, iar ziua în aceeași lună."}
+            return {"ok": False, "error": self._t("err.prior_month")}
         return {"ok": True, "until": until.isoformat(), "target_min": _mins(t)}
 
     def set_prior(self, month: str, until_iso: str, worked_min, target_min=None) -> dict:
@@ -676,20 +695,20 @@ class Controller:
         try:
             until = date.fromisoformat(until_iso)
             if f"{until.year:04d}-{until.month:02d}" != month:
-                return {"ok": False, "error": "Ziua trebuie să fie în luna aleasă."}
+                return {"ok": False, "error": self._t("err.prior_day")}
             worked = timedelta(seconds=round(float(worked_min) * 60))       # minute, cu zecimale permise
             if target_min in (None, ""):
                 target = self.store.workday_target(date(until.year, until.month, 1), until)
             else:
                 target = timedelta(seconds=round(float(target_min) * 60))
             if not (timedelta() <= worked <= timedelta(hours=1000)) or not (timedelta() <= target <= timedelta(hours=1000)):
-                return {"ok": False, "error": "Orele trebuie să fie între 0 și 1000."}
+                return {"ok": False, "error": self._t("err.prior_hours")}
             with self.lock:
                 if self._locked(until):
                     return self._lock_error(until)
                 self.store.set_prior(month, until, worked, target)
         except (ValueError, TypeError):
-            return {"ok": False, "error": "Lună, zi sau ore invalide."}
+            return {"ok": False, "error": self._t("err.prior_bad")}
         return {"ok": True, **self.prior_list()}
 
     def delete_prior(self, month: str) -> dict:
@@ -730,14 +749,14 @@ class Controller:
                     return self._lock_error(t.date())
                 self.store.add_event(t.replace(microsecond=0), kind)
         except ValueError:
-            return {"ok": False, "error": "Dată/oră invalidă."}
+            return {"ok": False, "error": self._t("err.datetime")}
         return {"ok": True}
 
     def delete_event(self, iso_dt: str) -> dict:
         try:
             t = datetime.fromisoformat(iso_dt)
         except ValueError:
-            return {"ok": False, "error": "Dată/oră invalidă."}
+            return {"ok": False, "error": self._t("err.datetime")}
         with self.lock:
             if self._locked(t.date()):
                 return self._lock_error(t.date())
@@ -754,14 +773,14 @@ class Controller:
                     return self._lock_error(d)
                 self.store.set_day_off(d, kind)
         except ValueError:
-            return {"ok": False, "error": "Zi sau tip invalid."}
+            return {"ok": False, "error": self._t("err.day_type")}
         return {"ok": True}
 
     def set_note(self, iso: str, text: str) -> dict:
         try:
             d = date.fromisoformat(iso)
         except ValueError:
-            return {"ok": False, "error": "Zi invalidă."}
+            return {"ok": False, "error": self._t("err.day")}
         with self.lock:
             if self._locked(d):
                 return self._lock_error(d)
@@ -772,14 +791,14 @@ class Controller:
         """Corecție locală: REST la începutul inactivității, WORK la revenire. Serverul nu e atins."""
         from_dt, to_dt = from_dt.replace(microsecond=0), to_dt.replace(microsecond=0)
         if to_dt <= from_dt:
-            return {"ok": False, "error": "Interval invalid."}
+            return {"ok": False, "error": self._t("err.interval")}
         with self.lock:
             for d in {from_dt.date(), to_dt.date()}:
                 if self._locked(d):
                     return self._lock_error(d)
             self.store.add_event(from_dt, REST)
             self.store.add_event(to_dt, WORK)
-        return {"ok": True, "note": "Corectat local. Serverul nu a fost modificat."}
+        return {"ok": True, "note": self._t("note.idle_fixed")}
 
     # ---- mementouri ----
     def due_reminders(self, now: datetime) -> list[str]:
@@ -860,7 +879,7 @@ class Controller:
         with self.lock:
             now, start = self.clock(), self._start(self.clock())
             days, worked, target, diff = [], timedelta(), timedelta(), timedelta()
-            hol = ro_holiday_names(year)
+            hol = ro_holiday_names(year, self.lang)
             d = date(year, 1, 1)
             while d.year == year:
                 c = day_cell(self.store, d, now, start)
@@ -893,7 +912,8 @@ class Controller:
             keys = ("iso", "d", "wd", "kind", "arrival", "departure", "worked", "rested",
                     "diff", "neg", "missing", "counted")
             out = {"year": year, "month": month,
-                   "month_name_ro": f"{MONTHS_RO[month - 1]} {year}",
+                   "month_name_ro": f"{MONTHS_RO[month - 1]} {year}", "lang": self.lang,
+                   "month_name": f"{month_name(month, self.lang)} {year}",
                    "generated": f"{now:%d.%m.%Y %H:%M}", "employee": self.cfg.get("employee_name", ""),
                    "days": [{k: x[k] for k in keys} for x in m["days"]]}
             for k in ("worked", "target", "diff", "diff_neg", "carried", "final", "final_neg",
@@ -909,8 +929,8 @@ class Controller:
             now = self.clock()
             r = month_report(self.store, year, month, now, self._start(now), self._carry_in())
         try:
-            Path(path).write_text(report_csv(r, self.cfg.get("employee_name", "")),
+            Path(path).write_text(report_csv(r, self.cfg.get("employee_name", ""), self.lang),
                                   encoding="utf-8-sig", newline="")
         except OSError as e:
-            return {"ok": False, "error": f"Nu am putut scrie fișierul ({type(e).__name__})."}
+            return {"ok": False, "error": self._t("err.write", t=type(e).__name__)}
         return {"ok": True, "path": path}

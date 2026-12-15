@@ -2,13 +2,14 @@
 
 # Pontix
 
-Aplicație de pontaj pentru Windows: stă în system tray, pontează prin comanda (curl) a sistemului firmei tale și îți arată, în limba română, cât ai lucrat, cât ai de recuperat și când poți pleca.
+Aplicație de pontaj pentru Windows: stă în system tray, pontează prin comanda (curl) a sistemului firmei tale și îți arată, în română sau engleză, cât ai lucrat, cât ai de recuperat și când poți pleca.
 
 - **Azi** — ceas cu inel de progres, cronometru, program (cu pauza inclusă), lucrat, pauză, „Ai de recuperat / Ai în plus”, ora de plecare, butonul de pontare.
 - **Calendar** — Lună · Săptămână · Zi; tipul zilei: **Lucrată**, **Odihnă** (concediu de odihnă, scade din zilele pe an) sau **Familie** (eveniment familial, zile date de stat: deces, căsătorie, naștere — nu scad din concediu), notă pe zi.
 - **Statistici** — prezentare, zile, grafice, an; export CSV, raport PDF, închiderea lunii.
 - **Setări** — conexiune (comanda curl), program, concediu, mementouri, pornire cu Windows, actualizări.
 - Icon în tray colorat după stare (lucru / pauză / nimic), notificări, popup de pauză, scurtătură globală.
+- **Română / English** — comutator „RO | EN” în bara de sus (implicit română, se salvează și se aplică imediat, inclusiv în tray, notificări, raport și CSV).
 
 Nicio pagină nu derulează; interfața are temă închisă și fontul Inter inclus.
 
@@ -29,7 +30,7 @@ Toate datele stau local, în folderul `Pontix-date` de lângă `Pontix.exe` (eve
 ## Dezvoltare
 - Python 3.12: `python -m pip install -r requirements.txt`, apoi `python app.py` (datele în `%APPDATA%\pontix`) sau `python app.py --dry-run` (nu trimite nimic la server).
 - Build: `build.bat` → `dist\Pontix\` și `dist\Pontix.zip` (fără date).
-- Teste: `python -m pytest tests` și `node tests/test_core.mjs`.
+- Teste: `python -m pytest tests`, `node tests/test_core.mjs`, `node tests/test_web_util.mjs` și `node tests/test_i18n.mjs`. Texte noi: câte o cheie în ambele limbi, în `i18n.py` (Python) și `web/js/i18n.js` (interfață).
 - Versiune nouă: mărește `VERSION` în `version.py`, apoi `release.ps1`.
 
 Structură: `core.py` (calcul), `controller.py` (legătura UI ↔ calcul), `app.py` (tray, ferestre), `updater.py` + `update_service.py` (actualizări), `web/` (interfața: HTML, `css/`, `js/`).

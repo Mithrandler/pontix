@@ -8,6 +8,7 @@ from typing import Callable
 
 import updater
 from core import save_config
+from i18n import tr
 from version import VERSION
 
 
@@ -29,6 +30,9 @@ class UpdateService:
         v = updater.staged_version(inst) if inst else None
         return v if v and updater.is_newer(v, self.version) else None
 
+    def _t(self, key: str, **kw) -> str:
+        return tr(key, self.c.lang, **kw)
+
     def _status(self, state: str, message: str, latest: str | None = None) -> dict:
         return {"current": self.version, "latest": latest, "staged": self._staged(), "state": state,
                 "message": message}
@@ -46,34 +50,40 @@ class UpdateService:
             self.c.cfg["update_last_check"] = now.date().isoformat()
             save_config(self.c.folder, self.c.cfg)
         if info is None:
-            r = self._status("eroare", "Nu am putut verifica actualizările.")
+            r = self._status("eroare", self._t("upd.check_failed"))
         else:
             latest = info["version"]
             if not updater.is_newer(latest, self.version):
-                r = self._status("la_zi", "Ai ultima versiune.", latest)
+                r = self._status("la_zi", self._t("upd.latest"), latest)
             else:
                 inst = self.inst()
                 if inst is None:
-                    r = self._status("doar_sursa", f"Versiunea {latest} e disponibilă, dar actualizarea merge doar în "
-                                                   "aplicația instalată.", latest)
+                    r = self._status("doar_sursa", self._t("upd.only_installed", v=latest), latest)
                 else:
                     ok, msg = updater.download_and_stage(info, inst, self.session)
-                    r = (self._status("pregatit", f"Versiunea {latest} e gata.", latest) if ok
-                         else self._status("eroare", msg or "Actualizarea a eșuat.", latest))
+                    r = (self._status("pregatit", self._t("upd.ready", v=latest), latest) if ok
+                         else self._status("eroare", self._fail_text(msg), latest))
         self.last = r
         return r
+
+    def _fail_text(self, msg: str) -> str:
+        """Mesajul de eroare al updater-ului (în română, „Actualizarea a eșuat: {detaliu}”) în limba aleasă."""
+        if self.c.lang == "ro":
+            return msg or tr("upd.failed", "ro")
+        detail = (msg or "").partition(": ")[2]
+        return tr("upd.failed_detail", self.c.lang, e=detail) if detail else tr("upd.failed", self.c.lang)
 
     def status(self) -> dict:
         """Starea curentă fără rețea."""
         staged = self._staged()
         if staged:
-            r = self._status("pregatit", f"Versiunea {staged} e gata.", staged)
+            r = self._status("pregatit", self._t("upd.ready", v=staged), staged)
         elif self.last and self.last["state"] != "pregatit":
             r = dict(self.last, staged=None)
         else:
             r = self._status("la_zi", "")
         if self.inst() is None and r["state"] == "la_zi":
-            r["state"], r["message"] = "doar_sursa", "Disponibil doar în aplicația instalată."
+            r["state"], r["message"] = "doar_sursa", self._t("err.only_installed")
         with self.c.lock:
             r["update_check"] = bool(self.c.cfg.get("update_check", True))
         if not r["update_check"] and r["state"] == "la_zi":
@@ -90,4 +100,4 @@ class UpdateService:
                 return ""
             self.c.cfg["update_notified"] = day
             save_config(self.c.folder, self.c.cfg)
-        return f"Versiunea {staged} e gata. Se instalează la următoarea pornire (sau Setări › Actualizează acum)."
+        return self._t("upd.notice", v=staged)

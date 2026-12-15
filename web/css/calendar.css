@@ -123,6 +123,19 @@
 .kv > div { background: var(--surface-2); border-radius: var(--r); padding: 8px 12px; }
 .kv small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); } .kv b { font-size: 16px; }
 .cal-note-in { flex: 1; min-width: 0; width: auto; }
+/* rezumat read-only sub data: tip + motiv, apoi nota completă pe mai multe rânduri (se taie pe rânduri doar dacă nu mai încape) */
+.detail .in > .cal-sum { flex: none; overflow: hidden; display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: var(--r); background: var(--surface-2); font-size: 13px; line-height: 1.35; }
+.is-day .cal-sum { background: var(--surface); }
+.cal-sum-t { font-weight: 600; overflow-wrap: anywhere; flex: none; }
+.cal-sum-n { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; user-select: text; }
+@media (max-height: 620px) {
+  .cal-sum-n { -webkit-line-clamp: 4; } .detail .in > .cal-sum { padding: 4px 8px; }
+  /* cele 4 valori pe un singur rând, ca să rămână loc pentru rezumat și pentru lista de intervale */
+  .detail .kv { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .detail .kv > div { padding: 4px 6px; } .detail .kv small svg { display: none; } .detail .kv b { font-size: 15px; white-space: nowrap; }
+}
+/* ✎ = ziua are notă (celula din lună) */
+.cell .nt { position: absolute; right: 3px; bottom: 5px; padding: 1px 3px; font-size: 11px; line-height: 1; color: var(--accent); }
 
 #v-calendar .toolbar .nav { flex: none; }
 @media (max-width: 800px) { .cal-pre { display: none; } }

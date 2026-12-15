@@ -6,11 +6,7 @@ var P = window.P = window.P || {};
   P.$ = id => document.getElementById(id);
 
   /* ---------- constante ---------- */
-  P.KIND = { holiday: "Sărbătoare", concediu: "Concediu", liber: "Liber", legal: "Eveniment familial", weekend: "", prior: "Înainte de aplicație" };
-  P.RO_WD = ["lun", "mar", "mie", "joi", "vin", "sâm", "dum"];
-  P.RO_WDL = ["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"];
-  P.RO_MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
-  P.RO_MON3 = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
+  /* P.KIND, P.RO_WD, P.RO_WDL, P.RO_MON, P.RO_MON3 sunt getter-e în i18n.js (urmează limba curentă) */
   P.ICON = name => `<svg class="ic"><use href="#i-${name}"/></svg>`;   // simboluri din index.html: lock, unlock, doc, down
 
   /* ---------- formatări ---------- */
@@ -26,7 +22,7 @@ var P = window.P = window.P || {};
     hhmm: s => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}`,  // secunde de la miezul nopții
     fnum: n => { n = Number(n) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","); },
     wdOf,                                                  // 0 = luni
-    dlong: iso => `${P.RO_WDL[wdOf(iso)]}, ${+iso.slice(8)} ${P.RO_MON[+iso.slice(5, 7) - 1]}`,
+    dlong: iso => `${P.RO_WDL[wdOf(iso)]}, ${+iso.slice(8)} ${P.RO_MON[+iso.slice(5, 7) - 1]}`,   // „joi, 26 noiembrie" / „Thursday, 26 November"
     dshort: iso => `${P.RO_WD[wdOf(iso)]} ${iso.slice(8)}.${iso.slice(5, 7)}`,
     dlabel: iso => `${P.RO_WD[wdOf(iso)]} ${iso.slice(8)}`,
     monthTitle: (y, m) => `${P.RO_MON[m - 1]} ${y}`,
@@ -36,27 +32,44 @@ var P = window.P = window.P || {};
     minToHm: m => `${Math.floor(Math.abs(m) / 60)}:${String(Math.floor(Math.abs(m) % 60)).padStart(2, "0")}`,
   };
   P.tipAttr = t => `data-tip="${esc(t)}"`;
+  /* intrare în cascadă, aceeași pe toate ecranele: P.enter([blocuri…]) animă (keyframes `pop` din base.css) fiecare bloc vizibil,
+     la 40 ms unul după altul. Stil inline, scos la final: elementele redesenate la reîmprospătare nu mai primesc animația,
+     iar className-ul rescris (ex. ceasul din Azi) nu o întrerupe. prefers-reduced-motion: `* { animation: none !important }` din base.css. */
+  const ENTER_MS = 400, ENTER_STEP = 40;
+  P.enter = items => {
+    let i = 0;
+    [...items].forEach(e => {
+      if (!e || e.hidden || !e.getClientRects().length) return;
+      clearTimeout(e._enterT);
+      e.style.animation = "none"; void e.offsetWidth;
+      e.style.animation = `pop ${ENTER_MS}ms var(--ease) both`; e.style.animationDelay = (i * ENTER_STEP) + "ms";
+      e._enterT = setTimeout(() => { e.style.animation = ""; e.style.animationDelay = ""; }, i * ENTER_STEP + ENTER_MS + 80);
+      i++;
+    });
+  };
   /* iconiță ⓘ cu explicația în tooltip (în locul textelor lungi de sub titluri) */
   P.infoIcon = t => `<i class="info" data-tip="${esc(t)}">i</i>`;
 
   /* ---------- durate scrise cu cuvinte (regulă decisă: „Ai de recuperat 6 ore și 33 de minute") ---------- */
-  const roUnit = (n, one, many) => n === 1 ? `1 ${one}` : (n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} ${many}` : `${n} de ${many}`);
+  // română: „1 oră”, „5 ore”, „20 de ore”; engleză: „1 hour”, „5 hours”
+  const roUnit = (n, one, many) => P.lang === "en" ? `${n} ${n === 1 ? one : many}`
+    : n === 1 ? `1 ${one}` : (n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} ${many}` : `${n} de ${many}`);
   P.roDur = totalMin => {
     const a = Math.abs(Math.round(totalMin)), h = Math.floor(a / 60), m = a % 60;
-    const H = roUnit(h, "oră", "ore"), M = roUnit(m, "minut", "minute");
-    return h && m ? `${H} și ${M}` : h ? H : m ? M : "0 minute";
+    const H = roUnit(h, P.t("u.h1"), P.t("u.hN")), M = roUnit(m, P.t("u.m1"), P.t("u.mN"));
+    return h && m ? `${H} ${P.t("u.and")} ${M}` : h ? H : m ? M : P.t("dur.zero");
   };
-  P.roBal = min => min < 0 ? { lbl: "Ai de recuperat", val: P.roDur(min), cls: "neg" }
-    : min > 0 ? { lbl: "Ai în plus", val: P.roDur(min), cls: "pos" } : { lbl: "Ești la zi", val: "0 ore", cls: "" };
+  P.roBal = min => min < 0 ? { lbl: P.t("bal.neg"), val: P.roDur(min), cls: "neg" }
+    : min > 0 ? { lbl: P.t("bal.pos"), val: P.roDur(min), cls: "pos" } : { lbl: P.t("bal.zero"), val: P.t("bal.zeroVal"), cls: "" };
   /* scurt, pentru rândul mic „recuperat azi +9 min” / „+1 oră și 20 min” */
   P.roDurShort = totalMin => {
     const a = Math.abs(Math.round(totalMin)), h = Math.floor(a / 60), m = a % 60;
-    const H = h === 1 ? "1 oră" : `${h} ore`;
-    return h ? (m ? `${H} și ${m} min` : H) : `${m} min`;
+    const H = h === 1 ? P.t("dur.s.h1") : P.t("dur.s.hN", { h });
+    return h ? (m ? P.t("dur.s.hm", { H, m }) : H) : P.t("dur.s.m", { m });
   };
   /* rândul mic de sub total, cu cifra verde: „recuperat azi +9 min” (sau „în plus azi” când totalul e pe plus) */
   P.overTodayHtml = (overMin, prevMin) => overMin > 0
-    ? `${prevMin < 0 ? "recuperat azi" : "în plus azi"} <b class="pos">+${P.roDurShort(overMin)}</b>` : "";
+    ? `${P.t(prevMin < 0 ? "over.rec" : "over.extra")} <b class="pos">+${P.roDurShort(overMin)}</b>` : "";
   /* treapta de oră FIXĂ a totalului (minute): −5:01 → −6, −5:00 → −5, +0:59 → 0, +1:00 → 1; crește doar la o oră fixă atinsă */
   P.hourStep = t => t < 0 ? -Math.ceil(-t / 60) : Math.floor(t / 60);
   /* la fiecare oră fixă atinsă: o pastilă „+1 oră” plutește lângă total și se stinge (.hour-chip din base.css); se șterge singură */
@@ -65,11 +78,11 @@ var P = window.P = window.P || {};
     const n = Math.max(1, hours || 1), box = el.parentElement;
     if (getComputedStyle(box).position === "static") box.style.position = "relative";
     const c = document.createElement("span");
-    c.className = "hour-chip"; c.textContent = n === 1 ? "+1 oră" : `+${n} ore`;
+    c.className = "hour-chip"; c.textContent = n === 1 ? P.t("pulse.1") : P.t("pulse.n", { n });
     box.appendChild(c);
     c.addEventListener("animationend", () => c.remove(), { once: true });
   };
-  P.roBalShort = min => min < 0 ? `${P.roDur(min)} de recuperat` : min > 0 ? `${P.roDur(min)} în plus` : "la zi";
+  P.roBalShort = min => min < 0 ? P.t("bal.short.neg", { d: P.roDur(min) }) : min > 0 ? P.t("bal.short.pos", { d: P.roDur(min) }) : P.t("bal.short.zero");
 
   /* ---------- magistrală de evenimente ----------
      "state"   (s)     — la fiecare secundă, starea live (api.state)
@@ -137,9 +150,9 @@ var P = window.P = window.P || {};
     /* bară de perioadă: ◂ titlu ▸ [Azi]; întoarce { el, setTitle(text, locked) } */
     period(onShift, onToday) {
       const el = document.createElement("div"); el.className = "nav";
-      el.innerHTML = `<button class="icon-btn" data-s="-1" title="Anterior">‹</button>` +
-        `<div class="title"><span></span><span class="lk" title="Luna e închisă">${P.ICON("lock")}</span></div>` +
-        `<button class="icon-btn" data-s="1" title="Următor">›</button>` + (onToday ? `<button class="pill-btn" data-t>Azi</button>` : "");
+      el.innerHTML = `<button class="icon-btn" data-s="-1" title="${esc(P.t("ui.prev"))}">‹</button>` +
+        `<div class="title"><span></span><span class="lk" title="${esc(P.t("ui.locked"))}">${P.ICON("lock")}</span></div>` +
+        `<button class="icon-btn" data-s="1" title="${esc(P.t("ui.next"))}">›</button>` + (onToday ? `<button class="pill-btn" data-t>${esc(P.t("ui.today"))}</button>` : "");
       el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => onShift(+b.dataset.s));
       if (onToday) el.querySelector("[data-t]").onclick = onToday;
       return { el, setTitle(t, locked) { el.querySelector(".title span").textContent = t; el.querySelector(".lk").classList.toggle("on", !!locked); } };

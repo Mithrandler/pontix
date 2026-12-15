@@ -8,7 +8,7 @@
 }
 .st-panel { padding: 16px; }
 .st-view { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 12px; }
-.st-view.on { display: flex; animation: rise .4s var(--ease) both; }
+.st-view.on { display: flex; }
 .st-bar { display: flex; align-items: center; gap: 12px; flex: none; }
 
 /* ---------- Prezentare: 4 KPI egale + săptămâna + un rând de bilanț ---------- */
@@ -30,7 +30,8 @@
 .st-unit { font-size: var(--fs); font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .st-kpi .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-bar-t { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; display: flex; margin: 4px 0; }
-.st-bar-t i { display: block; height: 100%; transform-origin: left; animation: st-fill .7s var(--ease) both; }
+.st-bar-t i { display: block; height: 100%; transform-origin: left; }
+.st-fx .st-bar-t i { animation: st-fill .7s var(--ease) both; }      /* .st-fx = doar la intrarea pe pagină (stats.js), nu la reîmprospătare */
 .st-bar-t .w { background: var(--accent); } .st-bar-t .u { background: var(--green-solid); }
 .st-bar-t .p { background: color-mix(in srgb, var(--green-solid) 40%, var(--surface-3)); }
 @keyframes st-fill { from { transform: scaleX(0); } to { transform: none; } }
@@ -50,7 +51,8 @@
 .st-wcol .wtrack { position: relative; width: 70%; max-width: 40px; flex: 1; min-height: 16px; border-radius: var(--r-sm); background: var(--surface-2); overflow: hidden; }
 .st-wcol.today .wtrack { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .st-wcol .wfill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); border-radius: 8px 8px 0 0; background: var(--green-solid);
-                  transform-origin: bottom; animation: grow .7s var(--ease) both; animation-delay: calc(var(--i) * 40ms + 150ms); }
+                  transform-origin: bottom; }
+.st-fx .st-wcol .wfill { animation: grow .7s var(--ease) both; animation-delay: calc(var(--i) * 40ms + 150ms); }
 .st-wcol .wfill.low { background: var(--red-solid); } .st-wcol .wfill.live { background: var(--accent); }
 .st-wcol .wtgt { position: absolute; left: 0; right: 0; bottom: var(--t); border-top: 1.5px dashed var(--muted); }
 .st-wcol .wd { font-size: var(--fs-sm); font-weight: 650; color: var(--muted); } .st-wcol.today .wd { color: var(--accent); }

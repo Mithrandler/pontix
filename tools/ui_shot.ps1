@@ -1,4 +1,4 @@
-# Captură de ecran a interfeței (Edge headless) cu API-ul mock, fără să pornești aplicația și fără server.
+﻿# Captură de ecran a interfeței (Edge headless) cu API-ul mock, fără să pornești aplicația și fără server.
 #   powershell -File tools\ui_shot.ps1 -Route home -Size 1000,700 -Out C:\tmp\azi.png
 # Route: orice ia `window.__goto(route)` din aplicație (contractul noii interfețe) sau, pentru UI-ul vechi,
 #        home | cal | yr | sum | set. Pentru submeniuri: ex. "stats/zile".
@@ -8,6 +8,10 @@ param(
   [string]$Out = "$env:TEMP\pontaj-shot.png",
   [switch]$Regen,          # regenerează data.json din controller
   [switch]$Animations,     # lasă animațiile pornite (implicit sunt oprite ca să iasă cadre stabile)
+  [string]$Day = "",       # ex. 2026-11-27: deschide ziua în Calendar (luna/zi); mock-ul are 25, 26 (azi) și 27.11 (Familie + motiv)
+  [string]$Name = "",      # înlocuiește numele angajatului din antet (test nume lung)
+  [string]$Lang = "ro",    # ro | en: limba interfeței (datele mock se generează în limba cerută: data.json / data-en.json)
+  [string]$St = "",        # "" | REST (în pauză) | CD (WORK + cooldown 102 s): suprascrie starea din mock pentru capturi
   [switch]$Check           # nu face captură: verifică dacă vreun element derulează / își taie conținutul pe verticală
 )
 # -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 704,500
@@ -15,23 +19,33 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $mockDir = Join-Path $PSScriptRoot "mock"; New-Item -ItemType Directory $mockDir -Force | Out-Null
-$data = Join-Path $mockDir "data.json"
-if ($Regen -or -not (Test-Path $data)) { python -I (Join-Path $PSScriptRoot "gen_mock_data.py") $data | Out-Null }
+if ($Lang -notin @("ro", "en")) { throw "Lang: ro sau en" }
+$data = Join-Path $mockDir $(if ($Lang -eq "ro") { "data.json" } else { "data-$Lang.json" })
+if ($Regen -or -not (Test-Path $data)) { python -I (Join-Path $PSScriptRoot "gen_mock_data.py") $data $Lang | Out-Null }
 $enc = New-Object System.Text.UTF8Encoding($false)
 $html = [IO.File]::ReadAllText((Join-Path $root "web\index.html"), $enc)
 $json = [IO.File]::ReadAllText($data, $enc)
 $base = "file:///" + ((Join-Path $root "web").Replace("\", "/")) + "/"
+$nameJs = ConvertTo-Json -Compress -InputObject $Name
+$dayJs = ConvertTo-Json -Compress -InputObject $Day
 $mock = @"
 <script>
 const DATA = $json;
+DATA.state.lang = DATA.settings.lang = "$Lang";
+try { localStorage.setItem("pontix.lang", "$Lang"); } catch (e) {}
+if ($nameJs) DATA.state.employee = $nameJs;
+if ("$St" === "REST") { Object.assign(DATA.state, {status:"REST", label: DATA.state.lang==="en" ? "ON BREAK" : "PAUZĂ", next_label: DATA.state.lang==="en" ? "Start work" : "Începe lucrul", rested_s: 612}); }
+if ("$St" === "CD") DATA.state.cooldown_s = 102;
 window.pywebview = { api: new Proxy({
   state: async()=>DATA.state, month: async()=>DATA.month, dashboard: async()=>DATA.dashboard, settings: async()=>DATA.settings,
-  year: async()=>DATA.year, day: async()=>DATA.day, prior_list: async()=>DATA.prior, prior_suggest: async()=>({ok:true,target_min:8160}),
+  year: async()=>DATA.year, day: async(i)=>(DATA.days && DATA.days[i]) || DATA.day, prior_list: async()=>DATA.prior, prior_suggest: async()=>({ok:true,target_min:8160}),
   toggle: async()=>({ok:true,state:DATA.state}),
+  set_lang: async(c)=>{ if (!['ro','en'].includes(c)) return {ok:false,error:'?'}; DATA.state.lang = DATA.settings.lang = c; return {ok:true,lang:c,state:DATA.state}; },
   update_status: async()=>DATA.update, update_check_now: async()=>DATA.update,
   update_apply_now: async()=>({ok:true}), }, { get: (t, k) => t[k] || (async()=>({ok:true})) }) };
 window.addEventListener('load', ()=>{ setTimeout(()=>{ window.dispatchEvent(new Event('pywebviewready')); setTimeout(()=>{
   const r = decodeURIComponent(location.hash.slice(1));
+  const day = $dayJs; if (day && window.P) { P.sel = day; P.period = { y: +day.slice(0, 4), m: +day.slice(5, 7) }; }
   if (window.__goto) window.__goto(r); else if (['cal','yr','sum','set'].includes(r) && window.setView) setView(r);
 }, 900); }, 50); });
 </script>

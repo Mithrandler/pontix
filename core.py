@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from i18n import tr, holiday_name
+
 WORK, REST = "WORK", "REST"
 TARGET = timedelta(hours=8)
 BREAK = timedelta(minutes=30)
@@ -36,8 +38,11 @@ def ro_holidays(year: int) -> set[date]:
     return days
 
 
-def ro_holiday_names(year: int) -> dict[date, str]:
-    """Numele sărbătorilor legale cu zi liberă (Codul muncii, art. 139); aceleași zile ca ro_holidays()."""
+def ro_holiday_names(year: int, lang: str = "ro") -> dict[date, str]:
+    """Numele sărbătorilor legale cu zi liberă (Codul muncii, art. 139); aceleași zile ca ro_holidays().
+    lang="en": numele în engleză (ex. „Good Friday”, „Orthodox Easter”)."""
+    if lang != "ro":
+        return {d: holiday_name(n, lang) for d, n in ro_holiday_names(year).items()}
     e = orthodox_easter(year)
     named = [((1, 1), "Anul Nou"), ((1, 2), "Anul Nou"), ((1, 6), "Boboteaza"), ((1, 7), "Sf. Ioan"),
              ((1, 24), "Unirea Principatelor"), ((5, 1), "Ziua Muncii"), ((6, 1), "Ziua Copilului"),
@@ -364,7 +369,7 @@ def estimated_departure(store: Store, now: datetime, brk: timedelta = BREAK) -> 
     return now + max(timedelta(), s.target - s.net) + max(timedelta(), brk - s.rested)   # pauza neluată încă
 
 
-def schedule_text(start: str, target: timedelta, brk: timedelta) -> tuple[str, str]:
+def schedule_text(start: str, target: timedelta, brk: timedelta, lang: str = "ro") -> tuple[str, str]:
     """('08:00–16:30', '8h lucru + 30 min pauză') pentru ora de început și ținta zilei."""
     try:
         h, m = (int(x) for x in start.split(":"))
@@ -374,7 +379,7 @@ def schedule_text(start: str, target: timedelta, brk: timedelta) -> tuple[str, s
     end = a + target + brk
     tm = int(target.total_seconds() // 60)
     work = f"{tm // 60}h" + (f" {tm % 60}min" if tm % 60 else "")
-    return f"{a:%H:%M}–{end:%H:%M}", f"{work} lucru + {int(brk.total_seconds() // 60)} min pauză"
+    return f"{a:%H:%M}–{end:%H:%M}", tr("sched.detail", lang, work=work, brk=int(brk.total_seconds() // 60))
 
 
 def fmt(td: timedelta, signed: bool = False) -> str:
@@ -518,15 +523,16 @@ def month_report(store: Store, year: int, month: int, now: datetime,
         carried=carried, final=carried + diff, prior=p)
 
 
-def report_csv(r: MonthReport, employee: str = "") -> str:
-    """CSV (separator ';', ca să se deschidă direct în Excel RO)."""
+def report_csv(r: MonthReport, employee: str = "", lang: str = "ro") -> str:
+    """CSV (separator ';', ca să se deschidă direct în Excel RO). Antetele și etichetele după `lang`."""
     import io
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
+    t = lambda k, **kw: tr(k, lang, **kw)
     if employee:
-        w.writerow(["Angajat", employee])
+        w.writerow([t("csv.employee"), employee])
         w.writerow([])
-    w.writerow(["Data", "Tip", "Sosire", "Plecare", "Lucrat", "Pauză", "Țintă", "Diferență"])
+    w.writerow(t("csv.head").split(";"))
     for c in r.cells:
         s = c.summary
         w.writerow([c.day.isoformat(), c.kind,
@@ -537,15 +543,15 @@ def report_csv(r: MonthReport, employee: str = "") -> str:
                     fmt_hm(s.target) if c.counted else "",
                     fmt_hm(c.diff, True) if c.counted else ""])
     if r.prior is not None:
-        w.writerow([f"Înainte de aplicație (până la {r.prior.until.isoformat()})", "", "", "",
+        w.writerow([t("csv.prior", d=r.prior.until.isoformat()), "", "", "",
                     fmt_hm(r.prior.worked), "", fmt_hm(r.prior.target), fmt_hm(r.prior.diff, True)])
     w.writerow([])
-    for label, val in [("Ore lucrate", fmt_hm(r.worked)), ("Ore țintă", fmt_hm(r.target)),
-                       ("Plus/minus", fmt_hm(r.diff, True)), ("Zile concediu", r.concediu),
-                       ("Zile liber", r.liber), ("Sărbători legale (zile lucrătoare)", r.holidays),
-                       ("Zile fără pontaj", r.missing),
-                       ("Ore +/− din luna trecută", fmt_hm(r.carried, True)),
-                       ("Total ore +/−", fmt_hm(r.final, True))]:
+    for label, val in [(t("csv.worked"), fmt_hm(r.worked)), (t("csv.target"), fmt_hm(r.target)),
+                       (t("csv.diff"), fmt_hm(r.diff, True)), (t("csv.vac"), r.concediu),
+                       (t("csv.off"), r.liber), (t("csv.hol"), r.holidays),
+                       (t("csv.missing"), r.missing),
+                       (t("csv.carried"), fmt_hm(r.carried, True)),
+                       (t("csv.total"), fmt_hm(r.final, True))]:
         w.writerow([label, val])
     return buf.getvalue()
 
@@ -624,6 +630,7 @@ DEFAULT_CONFIG = {
     "popup_repeat_min": 10,
     "switch_cooldown_s": 120,   # serverul permite o comutare la cel puțin 2 minute
     "dry_run": False,           # True = nu trimite POST către server
+    "lang": "ro",               # limba interfeței, notificărilor și rapoartelor: "ro" | "en"
 }
 
 
@@ -649,7 +656,10 @@ def save_config(folder: Path, cfg: dict) -> None:
 # ---------- comanda curl ----------
 
 class CurlError(ValueError):
-    pass
+    """Eroare la analiza curl; `key` = cheia din i18n.py pentru mesajul tradus (str(e) rămâne în română)."""
+    def __init__(self, message: str, key: str = "") -> None:
+        super().__init__(message)
+        self.key = key
 
 
 _VALUE_OPTS = {"-X": "method", "--request": "method", "-H": "header", "--header": "header",
@@ -665,14 +675,14 @@ def parse_curl(text: str) -> dict:
     import shlex
     text = (text or "").strip()
     if not text:
-        raise CurlError("Comanda curl e goală.")
+        raise CurlError("Comanda curl e goală.", "curl.empty")
     if "^\"" in text or "^\n" in text or "^\r" in text:        # cmd.exe: ^ e escape
         text = re.sub(r"\^(.)", r"\1", text, flags=re.S)
     text = re.sub(r"\\\r?\n", " ", text)                       # continuări bash
     try:
         toks = shlex.split(text)
     except ValueError:
-        raise CurlError("Ghilimele neînchise în comanda curl.")
+        raise CurlError("Ghilimele neînchise în comanda curl.", "curl.quotes")
     if toks and toks[0].lower() in ("curl", "curl.exe"):
         toks = toks[1:]
     url, method, headers, body = "", "", {}, ""
@@ -705,7 +715,7 @@ def parse_curl(text: str) -> dict:
             url = t
         i += 1
     if not re.match(r"^https?://\S+$", url):
-        raise CurlError("Nu am găsit un URL http(s) în comanda curl.")
+        raise CurlError("Nu am găsit un URL http(s) în comanda curl.", "curl.nourl")
     return {"url": url, "method": method or "POST", "headers": headers, "body": body}
 
 

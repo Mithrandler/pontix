@@ -41,12 +41,14 @@
     <div class="lft"><img class="logo" src="img/logo.png" width="22" height="22" alt="Pontix" title="Pontix"><div class="who" id="who"></div></div>
     <nav class="rnav" id="rnav">
       <i class="ind"></i>
-      <button class="rb" data-r="home"><svg class="ic"><use href="#i-clock"/></svg>Azi</button>
-      <button class="rb" data-r="calendar"><svg class="ic"><use href="#i-cal"/></svg>Calendar</button>
-      <button class="rb" data-r="stats"><svg class="ic"><use href="#i-chart"/></svg>Statistici</button>
-      <button class="rb" data-r="settings"><svg class="ic"><use href="#i-gear"/></svg>Setări</button>
+      <button class="rb" data-r="home"><svg class="ic"><use href="#i-clock"/></svg><span data-i18n="nav.home">Azi</span></button>
+      <button class="rb" data-r="calendar"><svg class="ic"><use href="#i-cal"/></svg><span data-i18n="nav.calendar">Calendar</span></button>
+      <button class="rb" data-r="stats"><svg class="ic"><use href="#i-chart"/></svg><span data-i18n="nav.stats">Statistici</span></button>
+      <button class="rb" data-r="settings"><svg class="ic"><use href="#i-gear"/></svg><span data-i18n="nav.settings">Setări</span></button>
     </nav>
-    <div class="sp"><span id="dry" class="badge" hidden>TEST</span><button class="help-btn" id="helpBtn" type="button" title="Ajutor" aria-label="Ajutor">?</button></div>
+    <div class="sp"><span id="dry" class="badge" hidden data-i18n="top.test">TEST</span>
+      <div class="lang-sw" id="langSw" role="group" data-i18n-aria="lang.aria" aria-label="Limba"><button type="button" data-lang="ro" data-i18n-title="lang.ro" title="Română">RO</button><button type="button" data-lang="en" data-i18n-title="lang.en" title="English">EN</button></div>
+      <button class="help-btn" id="helpBtn" type="button" data-i18n-title="help.btn" data-i18n-aria="help.btn" title="Ajutor" aria-label="Ajutor">?</button></div>
   </header>
   <main class="stage">
     <section class="screen" id="v-home"></section>
@@ -59,7 +61,8 @@
 <div class="setup" id="setup" hidden></div>
 <div class="toast" id="toast"></div>
 <div id="tip"></div>
-<!-- ordinea contează: util → api → router → ecrane -->
+<!-- ordinea contează: i18n → util → api → router → ecrane -->
+<script src="js/i18n.js"></script>
 <script src="js/util.js"></script>
 <script src="js/api.js"></script>
 <script src="js/router.js"></script>

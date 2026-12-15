@@ -10,7 +10,7 @@
 .curcfg { color: var(--muted); font-size: var(--fs-sm); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-height: 600px) { .srow { min-height: 48px; padding: var(--sp-2) var(--sp-4); } .setpane { gap: var(--sp-3); } .sblock { padding: var(--sp-3) var(--sp-4); } }
 @media (max-height: 600px) { .setpane[data-sec=aplicatie] .srow { min-height: 40px; padding-top: 3px; padding-bottom: 3px; } .setpane[data-sec=aplicatie] .in-t { padding-top: 5px; padding-bottom: 5px; } }   /* 8 rânduri încap fără derulare */
-.setpane { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 640px; animation: rise .4s var(--ease) both; }
+.setpane { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 640px; }
 .setpane[hidden] { display: none; }
 .sethead h2 { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.2px; }
 .sethead p { color: var(--muted); margin-top: var(--sp-1); }

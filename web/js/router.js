@@ -15,6 +15,11 @@
   P.router = {
     register(name, def) { screens[name] = def; },
     get current() { return current; },
+    /* schimbarea limbii: fiecare ecran își golește conținutul (def.reset) și ecranul curent se redesenează în noua limbă */
+    relang() {
+      Object.keys(screens).forEach(n => { try { screens[n].reset && screens[n].reset(); } catch (e) { console.error(e); } });
+      if (current) P.nav(current + (lastSub[current] ? "/" + lastSub[current] : ""));
+    },
   };
 
   P.nav = function (route) {
@@ -23,6 +28,7 @@
     let [name, sub = ""] = route.split("/");
     if (!screens[name]) name = "home";
     if (!sub) sub = lastSub[name] || "";
+    const subChanged = lastSub[name] !== sub;
     lastSub[name] = sub;
     const el = P.$("v-" + name);
     if (current && current !== name) {
@@ -38,7 +44,8 @@
     P.ui.slide(P.$("rnav"));
     const ind = P.$("rnav").querySelector(":scope > .ind"); if (ind) ind.style.opacity = name === "help" ? "0" : "1";   // pe Ajutor nu e nicio filă activă
     P.$("helpBtn").classList.toggle("on", name === "help");
-    try { screens[name].mount(el, sub); } catch (e) { console.error(e); }
+    // al treilea argument: "enter" = ecranul tocmai se deschide, "sub" = doar altă sub-rută, "" = nimic nou → ecranul decide ce animă (P.enter)
+    try { screens[name].mount(el, sub, entering ? "enter" : subChanged ? "sub" : ""); } catch (e) { console.error(e); }
   };
   window.__goto = P.nav;
 
@@ -46,6 +53,24 @@
     P.sel = iso; P.period = { y: +iso.slice(0, 4), m: +iso.slice(5, 7) };
     P.nav(lastSub.calendar === "an" ? "calendar/luna" : "calendar");     // din An se merge pe Lună, cu ziua selectată
   };
+
+  /* ---------- limba: comutator RO | EN ---------- */
+  const paintLang = () => document.querySelectorAll("#langSw button").forEach(b => b.classList.toggle("on", b.dataset.lang === P.lang));
+  P.onLang(() => {
+    paintLang(); whoKey = null; if (P.live) paintWho(P.live.employee);
+    P.ui.slide(P.$("rnav"), true);
+    P.router.relang();
+  });
+  document.querySelectorAll("#langSw button").forEach(b => b.onclick = async () => {
+    const code = b.dataset.lang; if (code === P.lang || P.langPending) return;
+    P.langPending = true;
+    try {
+      const r = await P.api().set_lang(code);
+      if (r && r.ok) { if (r.state) P.live = r.state; P.setLang(code); } else P.toast((r && r.error) || P.t("app.toast.langFail"), 5000);
+    } catch (e) { P.toast(P.t("app.toast.langFail"), 5000); }
+    finally { P.langPending = false; }
+  });
+  P.i18nApply(document); paintLang();
 
   /* ---------- bara de sus ---------- */
   document.querySelectorAll("#rnav .rb").forEach(b => b.onclick = () => P.nav(b.dataset.r));
@@ -57,8 +82,16 @@
   window.addEventListener("focus", slideTop);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(slideTop);
   P.ui.watch(P.$("rnav"));
+  // numele pe două rânduri: primul cuvânt (numele de familie) deasupra, restul (prenumele) dedesubt; un singur cuvânt = un rând
+  var whoKey = null;
+  const paintWho = name => {
+    if (name === whoKey) return;
+    whoKey = name;
+    const t = String(name || "").trim().split(/\s+/).filter(Boolean), esc = P.fmt.esc;
+    P.$("who").innerHTML = t.length > 1 ? `<span>${esc(t[0])}</span><span>${esc(t.slice(1).join(" "))}</span>` : esc(t[0] || "");
+  };
   P.on("state", s => {
-    P.$("who").textContent = s.employee || "";
+    paintWho(s.employee);
     P.$("dry").hidden = !s.dry_run;
   });
 

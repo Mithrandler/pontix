@@ -26,7 +26,7 @@
   P.paintBal = box => {
     if (!box || !P.live || typeof P.live.total_prev_min !== "number") return;
     const m = typeof P.live.total_live_min === "number" ? P.live.total_live_min : P.live.total_prev_min, b = P.roBal(m);
-    const short = m ? `<span class="sl">${m < 0 ? "De recuperat" : "În plus"} </span><b class="num ${b.cls}">${P.fmt.fdiff(m * 60)}</b>` : "La zi";
+    const short = m ? `<span class="sl">${P.t(m < 0 ? "bar.toMake" : "bar.extra")} </span><b class="num ${b.cls}">${P.fmt.fdiff(m * 60)}</b>` : P.t("bar.even");
     const html = `<span class="l">${b.lbl}${m ? ` <b class="num ${b.cls}">${b.val}</b>` : ""}</span><span class="s">${short}</span>`;
     if (box.innerHTML !== html) box.innerHTML = html;
     // titlu (tooltip) doar când textul întreg nu încape și se vede varianta scurtă; altfel ar repeta ce e deja scris
@@ -34,7 +34,11 @@
   };
 
   P.poll = async () => {
-    try { const s = await P.api().state(); P.live = s; P.emit("state", s); } catch (e) { /* puntea nu e gata */ }
+    try {
+      const s = await P.api().state(); P.live = s;
+      if (s.lang && s.lang !== P.lang && !P.langPending) P.setLang(s.lang);      // limba din config (alt fereastră / prima pornire)
+      P.emit("state", s);
+    } catch (e) { /* puntea nu e gata */ }
   };
   P.startLoops = () => {
     setInterval(P.poll, 1000);

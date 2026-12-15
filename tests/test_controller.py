@@ -24,11 +24,11 @@ def test_toggle_records_server_state(tmp_path):
     c._post = lambda: RESTING
     c.clock = lambda: datetime(2026, 11, 25, 9, 10)
     r = c.toggle()
-    assert c.store.events[-1][1] == REST and r["state"]["label"] == "RESTING"
+    assert c.store.events[-1][1] == REST and r["state"]["label"] == "PAUZĂ"
     c._post = lambda: RESTING          # a doua oară REST: tot starea serverului
     c.clock = lambda: datetime(2026, 11, 25, 9, 20)
     r = c.toggle()
-    assert c.store.events[-1][1] == REST and "Serverul e pe RESTING" in r["note"]
+    assert c.store.events[-1][1] == REST and "Serverul e pe PAUZĂ" in r["note"]
 
 
 def test_unrecognized_response_saves_nothing(tmp_path):

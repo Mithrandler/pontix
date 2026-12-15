@@ -48,32 +48,33 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 </head>
 <body>
 <div class="card on" id="pause">
-  <div class="top"><span class="badge"><i></i>ÎN PAUZĂ</span></div>
-  <h1>Pauza a depășit limita permisă</h1>
+  <div class="top"><span class="badge"><i></i><span data-i18n="pop.badgePause">ÎN PAUZĂ</span></span></div>
+  <h1 data-i18n="pop.pauseTitle">Pauza a depășit limita permisă</h1>
   <div class="time" id="t">00:00:00</div>
   <div class="sub" id="s">…</div>
   <div class="spacer"></div>
   <div class="err" id="e"></div>
-  <div class="row"><button class="go" id="go">Începe lucrul</button><button class="later" id="later">Mai târziu</button></div>
+  <div class="row"><button class="go" id="go" data-i18n="pop.start">Începe lucrul</button><button class="later" id="later" data-i18n="pop.later">Mai târziu</button></div>
 </div>
 <div class="card" id="confirm">
-  <div class="top"><span class="badge confirm"><i></i>PONTARE</span></div>
-  <h1 id="cq">Mergi în pauză?</h1>
-  <div class="sub" id="cs">Pontarea se trimite la server și nu se poate anula.</div>
+  <div class="top"><span class="badge confirm"><i></i><span data-i18n="pop.badgeConfirm">PONTARE</span></span></div>
+  <h1 id="cq" data-i18n="pop.toPause">Mergi în pauză?</h1>
+  <div class="sub" id="cs" data-i18n="pop.confirmSub">Pontarea se trimite la server și nu se poate anula.</div>
   <div class="spacer"></div>
   <div class="err" id="ce"></div>
-  <div class="row"><button class="go" id="cyes">Da</button><button class="later" id="cno">Nu</button></div>
-  <div class="hint">Enter = Da · Esc = Nu</div>
+  <div class="row"><button class="go" id="cyes" data-i18n="pop.yes">Da</button><button class="later" id="cno" data-i18n="pop.no">Nu</button></div>
+  <div class="hint" data-i18n="pop.keys">Enter = Da · Esc = Nu</div>
 </div>
 <div class="card" id="idle">
-  <div class="top"><span class="badge idle"><i></i>INACTIV</span></div>
-  <h1>Ai fost inactiv</h1>
+  <div class="top"><span class="badge idle"><i></i><span data-i18n="pop.badgeIdle">INACTIV</span></span></div>
+  <h1 data-i18n="pop.idleTitle">Ai fost inactiv</h1>
   <div class="time idle" id="it">--:--–--:--</div>
   <div class="sub idle" id="is">…</div>
   <div class="spacer"></div>
   <div class="err" id="ie"></div>
-  <div class="row idle"><button class="go" id="iwork">A fost lucru</button><button class="local" id="irest">Corectează local ca pauză</button></div>
+  <div class="row idle"><button class="go" id="iwork" data-i18n="pop.idleWork">A fost lucru</button><button class="local" id="irest" data-i18n="pop.idleRest">Corectează local ca pauză</button></div>
 </div>
+<script src="js/i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const api = () => window.pywebview.api;
@@ -87,14 +88,15 @@ function showMode(m) {
 async function poll() {
   let info = { mode: "pause" };
   try { info = (await api().popup_info()) || info; } catch (e) {}
+  if (info.lang && info.lang !== P.lang) { P.setLang(info.lang); idleKey = ""; }      // limba aleasă în fereastra principală
   const m = info.mode === "idle" ? "idle" : info.mode === "confirm" ? "confirm" : "pause";
   showMode(m);
   if (m === "confirm") {
     try {
       const s = await api().state(), cd = s.cooldown_s || 0;
-      $("cq").textContent = s.status === "WORK" ? "Mergi în pauză?" : "Începe lucrul?";
+      $("cq").textContent = P.t(s.status === "WORK" ? "pop.toPause" : "pop.toWork");
       $("cyes").disabled = cd > 0;
-      $("cyes").textContent = cd > 0 ? `Da · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : "Da";
+      $("cyes").textContent = cd > 0 ? `${P.t("pop.yes")} · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : P.t("pop.yes");
     } catch (e) {}
     return;
   }
@@ -102,17 +104,17 @@ async function poll() {
     const key = `${info.idle_from}|${info.idle_to}|${info.idle_min}`;
     if (key !== idleKey) { idleKey = key; resolved = false; $("ie").textContent = ""; $("iwork").disabled = $("irest").disabled = false; }
     $("it").textContent = `${info.idle_from}–${info.idle_to}`;
-    $("is").innerHTML = `Ai fost inactiv <b>${esc(info.idle_from)}–${esc(info.idle_to)}</b> (<b>${esc(info.idle_min)} min</b>) cât erai pe WORKING. Serverul a numărat timpul ca lucru.`;
+    $("is").innerHTML = P.t("pop.idleSub", { a: esc(info.idle_from), b: esc(info.idle_to), m: esc(info.idle_min) });
     return;
   }
   try {
     const s = await api().state();
     $("t").textContent = hms(s.rested_s);
     const over = Math.max(0, Math.floor((s.rested_s - s.break_s) / 60));
-    $("s").innerHTML = `Pauză permisă pe zi: ${Math.round(s.break_s/60)} min. Depășită cu <b>${over} min</b>.`;
+    $("s").innerHTML = P.t("pop.pauseSub", { a: Math.round(s.break_s/60), o: over });
     const cd = s.cooldown_s || 0, g = $("go");
     g.disabled = cd > 0;
-    g.textContent = cd > 0 ? `Începe lucrul · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : "Începe lucrul";
+    g.textContent = cd > 0 ? `${P.t("pop.start")} · ${Math.floor(cd/60)}:${String(cd%60).padStart(2,"0")}` : P.t("pop.start");
   } catch (e) {}
 }
 $("go").onclick = async () => { const r = await api().popup_toggle(); if (r && !r.ok) $("e").textContent = r.error; };
@@ -122,8 +124,8 @@ let confirming = false;
 async function confirmYes() {
   if (confirming || $("cyes").disabled) return;
   confirming = true;
-  try { const r = await api().confirm_toggle(); if (r && !r.ok) { $("ce").textContent = r.error || "Pontarea a eșuat."; } }
-  catch (e) { $("ce").textContent = "Pontarea a eșuat."; }
+  try { const r = await api().confirm_toggle(); if (r && !r.ok) { $("ce").textContent = r.error || P.t("pop.failed"); } }
+  catch (e) { $("ce").textContent = P.t("pop.failed"); }
   confirming = false;
 }
 $("cyes").onclick = confirmYes;
@@ -139,9 +141,9 @@ async function resolve(kind) {
   const e = $("ie");
   try {
     const r = await api().idle_resolve(kind);
-    if (r && r.ok) { resolved = true; e.className = "err ok"; e.textContent = r.note || "Salvat."; }
-    else { e.className = "err"; e.textContent = (r && r.error) || "Operația a eșuat."; $("iwork").disabled = $("irest").disabled = false; }
-  } catch (x) { e.className = "err"; e.textContent = "Operația a eșuat."; $("iwork").disabled = $("irest").disabled = false; }
+    if (r && r.ok) { resolved = true; e.className = "err ok"; e.textContent = r.note || P.t("pop.saved"); }
+    else { e.className = "err"; e.textContent = (r && r.error) || P.t("pop.opFail"); $("iwork").disabled = $("irest").disabled = false; }
+  } catch (x) { e.className = "err"; e.textContent = P.t("pop.opFail"); $("iwork").disabled = $("irest").disabled = false; }
 }
 $("iwork").onclick = () => resolve("work");
 $("irest").onclick = () => resolve("rest_local");

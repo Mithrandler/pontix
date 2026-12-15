@@ -3,27 +3,20 @@
 (function () {
   "use strict";
   const $ = P.$, { hmToMin, minToHm } = P.fmt;
-  const WK_L = ["L", "Ma", "Mi", "J", "V", "S", "D"];
-  const SECS = [
-    { id: "conexiune", icon: "link", label: "Conexiune" },
-    { id: "program", icon: "clock", label: "Program" },
-    { id: "inceput", icon: "flag", label: "Început calcul" },
-    { id: "concediu", icon: "sun", label: "Concediu" },
-    { id: "prior", icon: "history", label: "Ore dinainte de aplicație" },
-    { id: "mementouri", icon: "bell", label: "Mementouri" },
-    { id: "finalzi", icon: "moon", label: "Final de zi" },
-    { id: "aplicatie", icon: "app", label: "Aplicație" },
-  ];
+  const WK_L = () => P.t("wd.set");
+  const SEC_ICON = { conexiune: "link", program: "clock", inceput: "flag", concediu: "sun", prior: "history", mementouri: "bell", finalzi: "moon", aplicatie: "app" };
+  const SECS = () => Object.keys(SEC_ICON).map(id => ({ id, icon: SEC_ICON[id], label: P.t("set.sec." + id) }));
+  const hdrTxt = (n, hdrs) => `${n} ${P.t(n === 1 ? "set.header1" : "set.headerN")}`;
   let built = false, loaded = false, carrySet = null, side = null, cur = "conexiune";
 
   /* ore de la început: 3 alegeri + (dacă ai ore) rândul „câte ore"; întoarce minute cu semn (− de recuperat, + în plus) */
   function carryCtl(box, opt = {}) {
-    const labels = opt.labels || ["Nu am", "De recuperat", "În plus"], rows = opt.rows || ["", "", ""];
+    const labels = opt.labels || [P.t("carry.none"), P.t("carry.neg"), P.t("carry.pos")], rows = opt.rows || ["", "", ""];
     box.className = "carry";
     box.innerHTML = `<div class="seg">${[0, -1, 1].map((s, i) => `<button type="button" data-s="${s}">${labels[i]}</button>`).join("")}</div>` +
       `<div class="carry-lbl muted"></div>` +
-      `<div class="form"><input class="in-t num" data-r="h" inputmode="numeric" placeholder="ore"><span class="muted">h</span>` +
-      `<input class="in-t num" data-r="m" inputmode="numeric" placeholder="min"><span class="muted">min</span></div>`;
+      `<div class="form"><input class="in-t num" data-r="h" inputmode="numeric" placeholder="${P.t("carry.hPh")}"><span class="muted">${P.t("carry.h")}</span>` +
+      `<input class="in-t num" data-r="m" inputmode="numeric" placeholder="${P.t("carry.mPh")}"><span class="muted">${P.t("carry.min")}</span></div>`;
     let sign = 0; const form = box.querySelector(".form"), lbl = box.querySelector(".carry-lbl"),
       h = box.querySelector("[data-r=h]"), m = box.querySelector("[data-r=m]");
     const idx = () => (sign === 0 ? 0 : sign < 0 ? 1 : 2);
@@ -42,96 +35,95 @@
   P.carryCtl = carryCtl;
 
   /* fără texte lungi pe ecran (ca să nu derulăm): explicațiile stau în iconița ⓘ, cu tooltip */
-  const HEAD_ICON = { "Conexiune": "link", "Program": "clock", "Început calcul": "flag", "Concediu": "sun", "Ore dinainte de aplicație": "history", "Mementouri": "bell", "Final de zi": "moon", "Aplicație": "app" };
-  const head = (t, d) => `<div class="sethead"><h2>${HEAD_ICON[t] ? `<span class="hic">${P.ICON(HEAD_ICON[t])}</span>` : ""}${t}${d ? P.infoIcon(d) : ""}</h2></div>`;
-  const row = (lbl, hint, ctl, cls = "") => `<div class="srow ${cls}"><div class="lbl">${lbl}${hint ? P.infoIcon(hint) : ""}</div>${ctl}</div>`;
+  const head = (id, d) => `<div class="sethead"><h2><span class="hic">${P.ICON(SEC_ICON[id])}</span>${P.t("set.sec." + id)}${d ? P.infoIcon(P.t(d)) : ""}</h2></div>`;
+  const row = (lbl, hint, ctl, cls = "") => `<div class="srow ${cls}"><div class="lbl">${P.t(lbl)}${hint ? P.infoIcon(P.t(hint)) : ""}</div>${ctl}</div>`;
   const sw = id => `<input type="checkbox" id="${id}">`;
 
   function build(root) {
     root.innerHTML = `<div class="setlayout"><div class="setmain">
       <div class="setscroll">
         <section class="setpane" data-sec="conexiune">
-          ${head("Conexiune", "Comanda curl primită de la firmă.")}
-          <div class="banner" id="setBanner" hidden>Ca să poți ponta, lipește mai jos comanda curl a firmei tale și apasă Salvează.</div>
+          ${head("conexiune", "set.conn.info")}
+          <div class="banner" id="setBanner" hidden>${P.t("set.conn.banner")}</div>
           <div class="sgroup">
-            ${row("Nume angajat", "Se completează singur.", `<div class="ctl"><input class="in-t wide" id="sName" maxlength="80" placeholder="Prenume Nume" style="width:200px;text-align:left"></div>`)}
+            ${row("set.name", "set.name.hint", `<div class="ctl"><input class="in-t wide" id="sName" maxlength="80" placeholder="${P.t("set.name.ph")}" style="width:200px;text-align:left"></div>`)}
             <div class="sblock">
-              <textarea class="in-t" id="curl" rows="3" spellcheck="false" placeholder="curl -X POST &quot;https://…&quot; -H &quot;…&quot;   (lasă gol ca să păstrezi conexiunea curentă)"></textarea>
-              <div class="row-b"><button class="btn alt" id="analyze" type="button">Analizează</button><span class="msg" id="curlInfo"></span></div>
+              <textarea class="in-t" id="curl" rows="3" spellcheck="false" placeholder="${P.fmt.esc(P.t("set.curl.ph"))}"></textarea>
+              <div class="row-b"><button class="btn alt" id="analyze" type="button">${P.t("set.analyze")}</button><span class="msg" id="curlInfo"></span></div>
             </div>
-            <div class="srow"><div class="lbl">Conexiunea curentă</div><span class="curcfg num" id="curCfg"></span></div>
+            <div class="srow"><div class="lbl">${P.t("set.curCfg")}</div><span class="curcfg num" id="curCfg"></span></div>
           </div>
         </section>
         <section class="setpane" data-sec="program" hidden>
-          ${head("Program")}
+          ${head("program")}
           <div class="sgroup">
-            <div class="srow col"><div class="lbl">Ore pe zile${P.infoIcon("0 = zi liberă")}</div>
-              <div class="wk-in" id="wkIn">${WK_L.map((l, i) => `<label>${l}<input class="in-t num" id="sWk${i}" inputmode="decimal"></label>`).join("")}</div></div>
-            ${row("Începutul programului", "Peste 60 min întârziere apare „anunță!”.", `<div class="ctl"><input class="in-t num" id="sWorkStart" maxlength="5" placeholder="08:00"></div>`)}
-            ${row("Pauză obligatorie pe zi", "Intră în program (8 h + 30 min = 08:00–16:30).", `<div class="ctl"><input class="in-t num" id="sBreak" inputmode="numeric"><span class="muted">min</span></div>`)}
+            <div class="srow col"><div class="lbl">${P.t("set.hours")}${P.infoIcon(P.t("set.hours.hint"))}</div>
+              <div class="wk-in" id="wkIn">${WK_L().map((l, i) => `<label>${l}<input class="in-t num" id="sWk${i}" inputmode="decimal"></label>`).join("")}</div></div>
+            ${row("set.workStart", "set.workStart.hint", `<div class="ctl"><input class="in-t num" id="sWorkStart" maxlength="5" placeholder="08:00"></div>`)}
+            ${row("set.break", "set.break.hint", `<div class="ctl"><input class="in-t num" id="sBreak" inputmode="numeric"><span class="muted">${P.t("set.min")}</span></div>`)}
           </div>
         </section>
         <section class="setpane" data-sec="inceput" hidden>
-          ${head("Început calcul")}
+          ${head("inceput")}
           <div class="sgroup">
-            ${row("Ore +/− se calculează de la", "Format AAAA-LL-ZZ; gol = prima zi pontată.", `<div class="ctl"><input class="in-t num wide" id="sStart" placeholder="2026-01-01"></div>`)}
-            <div class="srow col"><div class="lbl">Ore de la început${P.infoIcon("Sold la data de început.")}</div><div id="sCarry"></div></div>
+            ${row("set.start", "set.start.hint", `<div class="ctl"><input class="in-t num wide" id="sStart" placeholder="2026-01-01"></div>`)}
+            <div class="srow col"><div class="lbl">${P.t("set.carry")}${P.infoIcon(P.t("set.carry.hint"))}</div><div id="sCarry"></div></div>
           </div>
         </section>
         <section class="setpane" data-sec="concediu" hidden>
-          ${head("Concediu")}
+          ${head("concediu")}
           <div class="sgroup">
-            ${row("Zile de concediu pe an", "", `<div class="ctl"><input class="in-t num" id="sVac" inputmode="decimal"></div>`)}
-            ${row("Zile reportate din anul trecut", "", `<div class="ctl"><input class="in-t num" id="sVacCarry" inputmode="decimal"></div>`)}
-            ${row("Zile deja luate înainte de aplicație", "Doar în anul curent.",`<div class="ctl"><input class="in-t num" id="sVacUsed" inputmode="numeric"></div>`)}
+            ${row("set.vac", "", `<div class="ctl"><input class="in-t num" id="sVac" inputmode="decimal"></div>`)}
+            ${row("set.vacCarry", "", `<div class="ctl"><input class="in-t num" id="sVacCarry" inputmode="decimal"></div>`)}
+            ${row("set.vacUsed", "set.vacUsed.hint",`<div class="ctl"><input class="in-t num" id="sVacUsed" inputmode="numeric"></div>`)}
           </div>
         </section>
         <section class="setpane" data-sec="prior" hidden>
-          ${head("Ore dinainte de aplicație", "Lunile fără pontaje aici: ore lucrate și țintă, până la o zi. Țintă goală = din calendar.")}
+          ${head("prior", "set.prior.info")}
           <div class="sgroup"><div class="plist" id="priorList"></div></div>
           <div class="sgroup sblock">
             <div class="pform">
-              <label>Luna<input class="in-t num" id="pMonth" placeholder="2026-11" maxlength="7"></label>
-              <label>Până la (data)<input class="in-t num" id="pUntil" placeholder="2026-11-24" maxlength="10"></label>
-              <label>Lucrat (h:mm)<input class="in-t num" id="pWorked" placeholder="130:33"></label>
-              <label>Țintă (h:mm)<input class="in-t num" id="pTarget" placeholder="din calendar"></label>
-              <div class="pfoot"><button class="btn" id="priorSave" type="button">Salvează luna</button><span class="msg" id="priorMsg"></span></div>
+              <label>${P.t("set.prior.month")}<input class="in-t num" id="pMonth" placeholder="2026-11" maxlength="7"></label>
+              <label>${P.t("set.prior.until")}<input class="in-t num" id="pUntil" placeholder="2026-11-24" maxlength="10"></label>
+              <label>${P.t("set.prior.worked")}<input class="in-t num" id="pWorked" placeholder="130:33"></label>
+              <label>${P.t("set.prior.target")}<input class="in-t num" id="pTarget" placeholder="${P.t("set.prior.targetPh")}"></label>
+              <div class="pfoot"><button class="btn" id="priorSave" type="button">${P.t("set.prior.save")}</button><span class="msg" id="priorMsg"></span></div>
             </div>
           </div>
         </section>
         <section class="setpane" data-sec="mementouri" hidden>
-          ${head("Mementouri")}
+          ${head("mementouri")}
           <div class="sgroup">
-            ${row("Nu ai pontat până la", "Dacă n-ai pontat până atunci.", `<div class="ctl"><input class="in-t num" id="sRsTime" maxlength="5" placeholder="09:30">${sw("sRsOn")}</div>`)}
-            ${row("Încă pe WORKING după", "Dacă ai uitat să închei ziua.", `<div class="ctl"><input class="in-t num" id="sReTime" maxlength="5" placeholder="19:00">${sw("sReOn")}</div>`)}
-            ${row("Pauză neluată după", "Dacă nu ți-ai luat pauza până atunci: „Mai ai X minute de pauză pe care nu ți-ai luat.”", `<div class="ctl"><input class="in-t num" id="sRbTime" maxlength="5" placeholder="13:00">${sw("sRbOn")}</div>`)}
+            ${row("set.rs", "set.rs.hint", `<div class="ctl"><input class="in-t num" id="sRsTime" maxlength="5" placeholder="09:30">${sw("sRsOn")}</div>`)}
+            ${row("set.re", "set.re.hint", `<div class="ctl"><input class="in-t num" id="sReTime" maxlength="5" placeholder="19:00">${sw("sReOn")}</div>`)}
+            ${row("set.rb", "set.rb.hint", `<div class="ctl"><input class="in-t num" id="sRbTime" maxlength="5" placeholder="13:00">${sw("sRbOn")}</div>`)}
           </div>
         </section>
         <section class="setpane" data-sec="finalzi" hidden>
-          ${head("Final de zi")}
+          ${head("finalzi")}
           <div class="sgroup">
-            ${row("Ai făcut cele 8 ore", "Nu apare în weekend, sărbători sau concediu.", `<div class="ctl">${sw("sDoneOn")}</div>`)}
-            ${row("Ore recuperate azi", "La fiecare oră recuperată și „Ești la zi!” la final.", `<div class="ctl">${sw("sOverOn")}</div>`)}
-            ${row("Pauza la 7 ore", "La 7 ore fără pauza completă: „Mai ai X minute de pauză pe care nu ți-ai luat.”", `<div class="ctl">${sw("sBrkOn")}</div>`)}
-            ${row("Mesaj de final de zi", "Bilanțul zilei și un salut, când pui pauză după 7:45 lucrate.", `<div class="ctl">${sw("sEodOn")}</div>`)}
+            ${row("set.done", "set.done.hint", `<div class="ctl">${sw("sDoneOn")}</div>`)}
+            ${row("set.over", "set.over.hint", `<div class="ctl">${sw("sOverOn")}</div>`)}
+            ${row("set.brk7", "set.brk7.hint", `<div class="ctl">${sw("sBrkOn")}</div>`)}
+            ${row("set.eod", "set.eod.hint", `<div class="ctl">${sw("sEodOn")}</div>`)}
           </div>
         </section>
         <section class="setpane" data-sec="aplicatie" hidden>
-          ${head("Aplicație")}
+          ${head("aplicatie")}
           <div class="sgroup">
-            ${row("Versiune", "", `<div class="ctl" style="flex:1;min-width:0;justify-content:flex-end"><span class="msg muted" id="updMsg" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="num" id="appVer"></span><button class="btn alt sm" id="updBtn" type="button">Verifică acum</button></div>`)}
-            ${row("Verifică actualizări zilnic", "Descarcă singur versiunea nouă; se instalează la următoarea pornire.", `<div class="ctl">${sw("sUpd")}</div>`)}
-            ${row("Pornește cu Windows", "Direct în tray, fără fereastră.", `<div class="ctl">${sw("sAuto")}</div>`)}
-            ${row("Scurtătură de pontare", "Ctrl+Alt+Shift+P, apoi Da. Nu trimite nimic fără confirmare.", `<div class="ctl">${sw("sHot")}</div>`)}
-    ${row("Popup când pauza depășește limita", "Fereastră în centrul ecranului.", `<div class="ctl">${sw("sPopup")}</div>`)}
-            ${row("Reapare la fiecare", "", `<div class="ctl"><input class="in-t num" id="sRepeat" inputmode="numeric"><span class="muted">min</span></div>`)}
-            ${row("Mod test", "Nu trimite nimic la server, doar local.", `<div class="ctl">${sw("sDry")}</div>`)}
+            ${row("set.version", "", `<div class="ctl" style="flex:1;min-width:0;justify-content:flex-end"><span class="msg muted" id="updMsg" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="num" id="appVer"></span><button class="btn alt sm" id="updBtn" type="button">${P.t("set.checkNow")}</button></div>`)}
+            ${row("set.updDaily", "set.updDaily.hint", `<div class="ctl">${sw("sUpd")}</div>`)}
+            ${row("set.autostart", "set.autostart.hint", `<div class="ctl">${sw("sAuto")}</div>`)}
+            ${row("set.hotkey", "set.hotkey.hint", `<div class="ctl">${sw("sHot")}</div>`)}
+    ${row("set.popup", "set.popup.hint", `<div class="ctl">${sw("sPopup")}</div>`)}
+            ${row("set.repeat", "", `<div class="ctl"><input class="in-t num" id="sRepeat" inputmode="numeric"><span class="muted">${P.t("set.min")}</span></div>`)}
+            ${row("set.dry", "set.dry.hint", `<div class="ctl">${sw("sDry")}</div>`)}
           </div>
         </section>
       </div>
-      <footer class="setfoot" id="setFoot"><button class="btn" id="saveSet" type="button">Salvează</button><span class="msg" id="setMsg"></span></footer>
+      <footer class="setfoot" id="setFoot"><button class="btn" id="saveSet" type="button">${P.t("set.saveBtn")}</button><span class="msg" id="setMsg"></span></footer>
     </div></div>`;
-    side = P.ui.side(SECS, cur, id => P.nav("settings/" + id));
+    side = P.ui.side(SECS(), cur, id => P.nav("settings/" + id));
     root.querySelector(".setlayout").prepend(side.el);
     carrySet = carryCtl($("sCarry"));
     $("pUntil").onblur = async () => {
@@ -141,16 +133,16 @@
     $("priorSave").onclick = async () => {
       const e = $("priorMsg"), w = hmToMin($("pWorked").value), tg = $("pTarget").value.trim() ? hmToMin($("pTarget").value) : null;
       e.className = "msg neg"; e.textContent = "";
-      if (isNaN(w) || (tg !== null && isNaN(tg))) { e.textContent = "Ore în formatul h:mm, de ex. 130:33."; return; }
+      if (isNaN(w) || (tg !== null && isNaN(tg))) { e.textContent = P.t("set.prior.fmt"); return; }
       const r = await P.api().set_prior($("pMonth").value.trim(), $("pUntil").value.trim(), w, tg);
       if (!r.ok) { e.textContent = r.error; return; }
       ["pMonth", "pUntil", "pWorked", "pTarget"].forEach(i => $(i).value = "");
-      await loadPrior(); P.changed(); P.toast("Ore dinainte de aplicație salvate.");
+      await loadPrior(); P.changed(); P.toast(P.t("set.prior.saved"));
     };
     $("analyze").onclick = async () => {
       const r = await P.api().analyze_curl($("curl").value), e = $("curlInfo");
       e.className = "msg " + (r.ok ? "pos" : "neg");
-      e.textContent = r.ok ? `Găsit: ${r.method} ${r.url_masked} · ${r.headers_n} header${r.headers_n === 1 ? "" : "e"}${r.has_body ? " · cu corp" : ""}` : r.error;
+      e.textContent = r.ok ? P.t("set.found", { method: r.method, url: r.url_masked, h: r.headers_n, headers: P.t(r.headers_n === 1 ? "set.header1" : "set.headerN"), body: r.has_body ? P.t("set.withBody") : "" }) : r.error;
     };
     $("saveSet").onclick = save;
     $("updBtn").onclick = updClick;
@@ -162,10 +154,10 @@
   function updPaint(u, msg) {
     updStaged = u && u.staged ? u.staged : null;
     const b = $("updBtn"), m = $("updMsg"), src = u && u.state === "doar_sursa" && !updStaged;
-    b.textContent = updStaged ? `Actualizează acum (v${updStaged})` : "Verifică acum";
+    b.textContent = updStaged ? P.t("set.updateNow", { v: updStaged }) : P.t("set.checkNow");
     b.classList.toggle("alt", !updStaged); b.disabled = !!src;
     m.className = "msg " + (u && u.state === "eroare" ? "neg" : "muted");
-    m.textContent = updStaged ? "" : msg !== undefined ? msg : (src ? "Disponibil doar în aplicația instalată." : "");   // cu versiune pregătită, butonul spune tot
+    m.textContent = updStaged ? "" : msg !== undefined ? msg : (src ? P.t("set.onlyInstalled") : "");   // cu versiune pregătită, butonul spune tot
   }
   async function updLoad(s) {
     $("appVer").textContent = `${s.app_name || "Pontix"} ${s.version || ""}`.trim();
@@ -174,18 +166,18 @@
   async function updClick() {
     const b = $("updBtn"); b.disabled = true;
     if (updStaged) {
-      $("updMsg").textContent = "Se repornește…";
+      $("updMsg").textContent = P.t("set.restarting");
       const r = await P.api().update_apply_now();
-      if (!r.ok) { b.disabled = false; $("updMsg").className = "msg neg"; $("updMsg").textContent = r.error || "Nu am putut actualiza."; }
+      if (!r.ok) { b.disabled = false; $("updMsg").className = "msg neg"; $("updMsg").textContent = r.error || P.t("set.updFail"); }
       return;
     }
-    $("updMsg").className = "msg muted"; $("updMsg").textContent = "Se verifică…";
+    $("updMsg").className = "msg muted"; $("updMsg").textContent = P.t("set.checking");
     const u = await P.api().update_check_now();
     updPaint(u, u.message || ""); b.disabled = u.state === "doar_sursa" && !u.staged;
   }
 
   function show(id) {
-    if (!SECS.some(s => s.id === id)) id = "conexiune";
+    if (!SEC_ICON[id]) id = "conexiune";
     cur = id;
     document.querySelectorAll("#v-settings .setpane").forEach(p => p.hidden = p.dataset.sec !== id);
     side.set(id);
@@ -196,15 +188,15 @@
   async function loadPrior() {
     const r = await P.api().prior_list(), box = $("priorList");
     box.innerHTML = (r.items || []).map(p => `<div class="pitem"><span class="pm num">${p.month}</span>
-      <span class="pd num">până la ${p.until_label} · <b>${p.worked}</b> din ${p.target}</span>
-      <span class="pa"><button class="btn alt sm" type="button" data-e="${p.month}">Modifică</button><button class="x" type="button" data-d="${p.month}" title="Șterge">✕</button></span></div>`).join("")
-      || `<div class="srow"><span class="muted">Nicio lună adăugată.</span></div>`;
+      <span class="pd num">${P.t("set.prior.until2", { d: p.until_label, w: p.worked, t: p.target })}</span>
+      <span class="pa"><button class="btn alt sm" type="button" data-e="${p.month}">${P.t("set.prior.edit")}</button><button class="x" type="button" data-d="${p.month}" title="${P.fmt.esc(P.t("ui.delete"))}">✕</button></span></div>`).join("")
+      || `<div class="srow"><span class="muted">${P.t("set.prior.none")}</span></div>`;
     box.querySelectorAll("[data-e]").forEach(b => b.onclick = () => {
       const p = r.items.find(x => x.month === b.dataset.e);
       $("pMonth").value = p.month; $("pUntil").value = p.until; $("pWorked").value = p.worked; $("pTarget").value = p.target;
       $("pWorked").focus();
     });
-    box.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { await P.api().delete_prior(b.dataset.d); await loadPrior(); P.changed(); P.toast("Luna a fost ștearsă din orele dinainte de aplicație."); });
+    box.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { await P.api().delete_prior(b.dataset.d); await loadPrior(); P.changed(); P.toast(P.t("set.prior.deleted")); });
   }
 
   async function load() {
@@ -222,15 +214,15 @@
     $("sUpd").checked = s.update_check !== false; updLoad(s);
     $("sDry").disabled = s.forced_dry; if (s.forced_dry) $("sDry").checked = true;
     $("curCfg").textContent = s.has_url
-      ? `${s.method} ${s.url_masked} · ${s.headers_n} header${s.headers_n === 1 ? "" : "e"}${s.has_body ? " · cu corp" : ""}`
-      : "Nicio conexiune configurată încă.";
+      ? `${s.method} ${s.url_masked} · ${hdrTxt(s.headers_n)}${s.has_body ? P.t("set.withBody") : ""}`
+      : P.t("set.noConn");
     $("setBanner").hidden = s.has_url || s.dry_run;
     $("curl").value = ""; $("curlInfo").textContent = ""; $("setMsg").textContent = "";
   }
 
   async function save() {
     const num = id => $(id).value.trim().replace(",", ".");
-    const wk = WK_L.map((_, i) => { const v = num("sWk" + i); const f = parseFloat(v); return v !== "" && !isNaN(f) && /^[\d.]+$/.test(v) ? f : v; });
+    const wk = WK_L().map((_, i) => { const v = num("sWk" + i); const f = parseFloat(v); return v !== "" && !isNaN(f) && /^[\d.]+$/.test(v) ? f : v; });
     const r = await P.api().save_settings({
       curl: $("curl").value, week_target_h: wk, break_min: num("sBreak"), carry_in_min: carrySet.get(),
       start_date: $("sStart").value.trim(), popup_repeat_min: num("sRepeat"),
@@ -242,17 +234,23 @@
       autostart: $("sAuto").checked, pause_popup: $("sPopup").checked, hotkey_on: $("sHot").checked, update_check: $("sUpd").checked, dry_run: $("sDry").checked });
     const e = $("setMsg"); e.className = "msg neg";
     if (!r.ok) { e.textContent = r.error; return; }
-    e.textContent = ""; P.toast(r.warning || "Setări salvate.");     // confirmarea e doar toast-ul care dispare
+    e.textContent = ""; P.toast(r.warning || P.t("set.saved"));     // confirmarea e doar toast-ul care dispare
     P.live = r.state; P.emit("state", r.state); await load(); P.changed();
   }
 
   P.router.register("settings", {
-    mount(root, sub) {
+    mount(root, sub, fresh) {
       if (!built) build(root);
       show(sub || cur);
+      // intrare în cascadă: meniul lateral (doar la deschiderea ecranului), apoi blocurile secțiunii și bara de jos
+      if (fresh) {
+        const pane = root.querySelector(`.setpane[data-sec="${cur}"]`);
+        P.enter([...(fresh === "enter" ? root.querySelectorAll(".setlayout > .side") : []), ...pane.children, $("setFoot")]);
+      }
       if (!loaded) { loaded = true; load(); }
     },
     unmount() { loaded = false; },
+    reset() { built = false; loaded = false; if ($("v-settings")) $("v-settings").innerHTML = ""; },
   });
 
   /* ---------- prima rulare: 3 pași ---------- */
@@ -260,29 +258,29 @@
     const box = $("setup");
     box.innerHTML = `<div class="suCard">
       <div class="suProg"><i class="on"></i><i></i><i></i></div>
-      <div class="suStep" id="su1"><div class="kick">Pasul 1 din 3</div><h2>Conectează-te la pontaj</h2>
-        <div class="muted">Lipește comanda curl primită de la firmă.</div>
+      <div class="suStep" id="su1"><div class="kick">${P.t("su.step", { n: 1 })}</div><h2>${P.t("su.1.title")}</h2>
+        <div class="muted">${P.t("su.1.sub")}</div>
         <textarea class="in-t" id="suCurl" spellcheck="false" placeholder="curl -X POST &quot;https://…&quot; -H &quot;…&quot;"></textarea>
         <div class="msg neg" id="suMsg1"></div>
-        <div class="su-actions"><button class="btn" id="su1Next" type="button">Continuă</button><button class="btn alt" id="su1Test" type="button">Încerc aplicația fără conectare (mod test)</button></div>
-        <div class="suHint">În modul test nu se trimite nimic către server. Poți lipi curl-ul mai târziu, din Setări.</div></div>
-      <div class="suStep" id="su2" hidden><div class="kick">Pasul 2 din 3</div><h2>Concediul tău</h2>
-        <label class="suRow"><span>Câte zile de concediu ai pe an?</span><input class="in-t num" id="suVac" inputmode="numeric" value="21"></label>
-        <label class="suRow"><span>Câte zile de concediu poți lua acum?</span><input class="in-t num" id="suLeft" inputmode="numeric" placeholder="ex. 5"></label>
-        <div class="suHint">Cât îți spune HR că ai disponibil azi. Concediul se acumulează lunar. Lasă gol dacă n-ai luat nicio zi anul acesta.</div>
+        <div class="su-actions"><button class="btn" id="su1Next" type="button">${P.t("su.1.continue")}</button><button class="btn alt" id="su1Test" type="button">${P.t("su.1.test")}</button></div>
+        <div class="suHint">${P.t("su.1.hint")}</div></div>
+      <div class="suStep" id="su2" hidden><div class="kick">${P.t("su.step", { n: 2 })}</div><h2>${P.t("su.2.title")}</h2>
+        <label class="suRow"><span>${P.t("su.2.perYear")}</span><input class="in-t num" id="suVac" inputmode="numeric" value="21"></label>
+        <label class="suRow"><span>${P.t("su.2.now")}</span><input class="in-t num" id="suLeft" inputmode="numeric" placeholder="${P.t("su.2.nowPh")}"></label>
+        <div class="suHint">${P.t("su.2.hint")}</div>
         <div class="suHint" id="suVacNote"></div><div class="msg neg" id="suMsg2"></div>
-        <div class="su-actions"><button class="btn" id="su2Next" type="button">Continuă</button></div></div>
-      <div class="suStep" id="su3" hidden><div class="kick">Pasul 3 din 3</div><h2>Cum stai cu orele la început?</h2>
+        <div class="su-actions"><button class="btn" id="su2Next" type="button">${P.t("su.1.continue")}</button></div></div>
+      <div class="suStep" id="su3" hidden><div class="kick">${P.t("su.step", { n: 3 })}</div><h2>${P.t("su.3.title")}</h2>
         <div id="suCarry"></div>
-        <div class="srow plain"><div class="lbl">Pornește Pontix odată cu Windows<small>Stă în tray, lângă ceas, fără fereastră. Se poate schimba din Setări › Aplicație.</small></div>
+        <div class="srow plain"><div class="lbl">${P.t("su.3.auto")}<small>${P.t("su.3.autoHint")}</small></div>
           <div class="ctl"><input type="checkbox" id="suAuto" checked></div></div>
         <div class="msg neg" id="suMsg3"></div>
-        <div class="su-actions"><button class="btn" id="su3Next" type="button">Gata</button></div></div>
+        <div class="su-actions"><button class="btn" id="su3Next" type="button">${P.t("su.3.go")}</button></div></div>
     </div>`;
     box.hidden = false;
     const carrySetup = carryCtl($("suCarry"), {
-      labels: ["La zi, pornesc de la 0", "Am ore de recuperat", "Am ore în plus"],
-      rows: ["", "Câte ore ai de recuperat?", "Câte ore ai în plus?"] });
+      labels: [P.t("su.carry.none"), P.t("su.carry.neg"), P.t("su.carry.pos")],
+      rows: ["", P.t("su.carry.rowNeg"), P.t("su.carry.rowPos")] });
     const suData = { test: false, vac: 21, left: 21 };
     const suShow = n => {
       [1, 2, 3].forEach(i => $("su" + i).hidden = i !== n);
@@ -290,7 +288,7 @@
     };
     $("su1Next").onclick = async () => {
       const v = $("suCurl").value.trim(), e = $("suMsg1"); e.textContent = ""; suData.test = false;
-      if (!v) { if (P.live && P.live.configured) return suShow(2); e.textContent = "Lipește comanda curl sau alege modul test."; return; }
+      if (!v) { if (P.live && P.live.configured) return suShow(2); e.textContent = P.t("su.1.err"); return; }
       const r = await P.api().analyze_curl(v);
       if (!r.ok) { e.textContent = r.error; return; }
       suShow(2);
@@ -303,26 +301,26 @@
       const vac = parseInt($("suVac").value, 10), raw = $("suLeft").value.trim(), left = parseInt(raw, 10), n = $("suVacNote");
       if (isNaN(vac)) { n.textContent = ""; return; }
       const acc = accruedToday(vac), f = P.fmt.fnum;
-      n.textContent = raw === "" ? `→ azi ai acumulat ${f(acc)} zile din ${vac}, nicio zi luată`
-        : isNaN(left) ? "" : left <= acc ? `→ ${f(acc)} acumulate azi − ${f(Math.round(acc - left))} luate deja = ${left} disponibile`
-        : `→ ${left} disponibile (${f(Math.round(left - acc))} reportate din anul trecut)`;
+      n.textContent = raw === "" ? P.t("su.2.note0", { a: f(acc), v: vac })
+        : isNaN(left) ? "" : left <= acc ? P.t("su.2.note1", { a: f(acc), u: f(Math.round(acc - left)), l: left })
+        : P.t("su.2.note2", { l: left, c: f(Math.round(left - acc)) });
     };
     $("suVac").oninput = note; $("suLeft").oninput = note;
     note();
     $("su2Next").onclick = () => {
       const vac = parseInt($("suVac").value.trim(), 10), raw = $("suLeft").value.trim(), left = parseInt(raw, 10), e = $("suMsg2"); e.textContent = "";
-      if (isNaN(vac) || vac < 0 || vac > 60) { e.textContent = "Zilele pe an: un număr între 0 și 60."; return; }
-      if (raw !== "" && (isNaN(left) || left < 0 || left > 120)) { e.textContent = "Zilele disponibile: un număr între 0 și 120 (sau lasă gol)."; return; }
+      if (isNaN(vac) || vac < 0 || vac > 60) { e.textContent = P.t("su.2.errYear"); return; }
+      if (raw !== "" && (isNaN(left) || left < 0 || left > 120)) { e.textContent = P.t("su.2.errLeft"); return; }
       suData.vac = vac; suData.left = raw === "" ? null : left; suShow(3);
     };
     $("su3Next").onclick = async () => {
       const e = $("suMsg3"); e.textContent = "";
-      if (carrySetup.sign() && !carrySetup.get()) { e.textContent = "Scrie câte ore (și minute, dacă sunt)."; return; }
+      if (carrySetup.sign() && !carrySetup.get()) { e.textContent = P.t("su.3.errHours"); return; }
       const r = await P.api().finish_setup($("suCurl").value, carrySetup.get(), suData.vac, suData.left, suData.test, $("suAuto").checked);
       if (r.ok && r.warning) P.toast(r.warning, 7000);
       if (!r.ok) { e.textContent = r.error; if (/curl/i.test(r.error)) { $("suMsg1").textContent = r.error; suShow(1); } return; }
       box.hidden = true; P.live = r.state; P.emit("state", r.state); P.changed();
-      P.toast(suData.test ? "Gata. Mod test: nu se trimite nimic către server." : "Gata. Poți ponta.");
+      P.toast(P.t(suData.test ? "su.done.test" : "su.done"));
     };
     suShow(1);
   };

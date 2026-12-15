@@ -2,7 +2,9 @@
 (function () {
   "use strict";
   const { fh } = P.fmt;
-  let built = false, el = null;
+  let built = false, el = null, tickT = null;
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>';
 
   function build(root) {
     el = root;
@@ -22,18 +24,20 @@
               <circle class="pin" cx="100" cy="100" r="4"/>
             </svg>
           </div>
-          <div class="sclock" data-r="sclock"><div class="cl-plate"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span></div></div>
+          <div class="sclock" data-r="sclock">
+            <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div>
+            <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
+          </div>
         </div>
         <dl class="tright">
           
-          <div class="row" style="--i:1"><dt><span class="ico">${P.ICON("check")}</span><span>Lucrat</span></dt><dd><b class="num" data-r="prog">0:00 / 8:00</b><small data-r="progD"></small></dd></div>
-          <div class="row" style="--i:2"><dt><span class="ico">${P.ICON("cup")}</span><span>Pauză</span></dt><dd><b class="num" data-r="rest">0:00 / 0:30</b></dd></div>
+          <div class="row" style="--i:1"><dt><span class="ico">${P.ICON("check")}</span><span>${P.t("today.worked")}</span></dt><dd><b class="num" data-r="prog">0:00 / 8:00</b><small data-r="progD"></small></dd></div>
+          <div class="row" style="--i:2"><dt><span class="ico">${P.ICON("cup")}</span><span>${P.t("today.rest")}</span></dt><dd><b class="num" data-r="rest">0:00 / 0:30</b></dd></div>
           <div class="row" style="--i:3"><dt><span class="ico">${P.ICON("refresh")}</span><span data-r="totalLbl">…</span></dt><dd><b class="num" data-r="total">–</b><small class="num" data-r="totalD"></small></dd></div>
-        <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>Program</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
+        <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>${P.t("today.program")}</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
         </dl>
-      </div>
-      <div class="homeBottom"><button data-r="toggle" class="toggle" disabled><span class="m" data-r="toggleM">Comută</span><span class="sub" data-r="toggleS"></span></button></div>`;
+      </div>`;
     const r = k => root.querySelector(`[data-r="${k}"]`);
     let t = "";
     for (let i = 0; i < 60; i++) {
@@ -47,7 +51,7 @@
     r("ticks").innerHTML = t;
     /* ceas analogic: secundarul se mișcă lin (singura mișcare continuă) */
     const rot = (k, deg) => r(k).setAttribute("transform", `rotate(${deg.toFixed(2)} 100 100)`);
-    const MONTHS = ["IAN", "FEB", "MAR", "APR", "MAI", "IUN", "IUL", "AUG", "SEP", "OCT", "NOI", "DEC"];
+    const MONTHS = P.t("mon.clock");
     let dateKey = "";
     const tick = () => {
       const n = new Date(), dk = n.getDate() + "-" + n.getMonth();
@@ -55,7 +59,7 @@
       const s = n.getSeconds() + n.getMilliseconds() / 1000, m = n.getMinutes() + s / 60, h = (n.getHours() % 12) + m / 60;
       rot("hS", s * 6); rot("hM", m * 6); rot("hH", h * 30);
     };
-    tick(); setInterval(tick, 50);
+    tick(); clearInterval(tickT); tickT = setInterval(tick, 50);
     r("toggle").onclick = onToggle;
     built = true;
     if (P.live) paint(P.live);
@@ -69,7 +73,7 @@
     const sc = r("sclock");
     if (sc.dataset.st !== undefined && sc.dataset.st !== st) { sc.classList.remove("glow"); void sc.offsetWidth; sc.classList.add("glow"); }
     sc.dataset.st = st;
-    const lblTxt = s.label + (st === "WORK" && (s.today_over_min || 0) >= 1 ? " OVERTIME" : "");
+    const lblTxt = s.label + (st === "WORK" && (s.today_over_min || 0) >= 1 ? " " + P.t("today.overtime") : "");
     if (r("statusText").textContent !== lblTxt) r("statusText").textContent = lblTxt;
     // cifre fine: ore:minute mari, secundele estompate
     // fiecare cifră într-un span cu lățime fixă → placa nu își schimbă dimensiunea când se schimbă cifrele
@@ -85,7 +89,7 @@
     // culoarea (roșu de recuperat / verde în plus / alb la zi) se pune direct; evidențierea doar când valoarea chiar se schimbă
     // culoare stabilă (fără evidențiere la fiecare minut); pulsul doar când totalul ajunge la o oră FIXĂ (5 ore, 4 ore…) sau la 0
     tt.className = "num " + bal.cls + (tt.classList.contains("pulse") ? " pulse" : "");
-    const balHtml = bal.val.replace(" și ", " și<br>");           // „4 ore și / 35 de minute”, unul sub altul
+    const balHtml = bal.val.replace(` ${P.t("u.and")} `, ` ${P.t("u.and")}<br>`);           // „4 ore și / 35 de minute”, unul sub altul
     if (tt.innerHTML !== balHtml) tt.innerHTML = balHtml;
     if (paint.live !== undefined && P.hourStep(live) > P.hourStep(paint.live)) P.pulse(tt, P.hourStep(live) - P.hourStep(paint.live));
     paint.live = live;
@@ -104,19 +108,19 @@
     const hasLeft = tgt > 0 && st !== "none" && typeof s.work_left_s === "number";
     lr.hidden = !hasLeft; if (!hasLeft) r("progRow").hidden = true;
     if (hasLeft) {
-      const whole = tgt % 3600 === 0, tl = whole ? `${tgt / 3600} ${tgt / 3600 === 1 ? "oră" : "ore"}` : "ținta", pl = s.pause_left_s || 0, hm = P.fmt.hhmm;
+      const whole = tgt % 3600 === 0, tl = whole ? P.tn(tgt / 3600, "today.h1", "today.hN") : P.t("today.target"), pl = s.pause_left_s || 0, hm = P.fmt.hhmm;
       const col = (ic, lbl, big, sub, c) => `<div class="col ${c || ""}"><div class="lbl">${P.ICON(ic)}${lbl}</div><div class="big">${big}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
-      const mid = `<div class="mid"><span class="chip">+ pauză ${fh(ceilMin(pl))}</span>${P.ICON("arrow")}</div>`;
+      const mid = `<div class="mid"><span class="chip">${P.t("today.chip", { t: fh(ceilMin(pl)) })}</span>${P.ICON("arrow")}</div>`;
       let cols = "";
       if (s.work_left_s > 0) {
-        const eight = hm(ceilMin(s.eight_at_s)), left = `mai ai <b>${fh(ceilMin(s.work_left_s))}</b>`;
+        const eight = hm(ceilMin(s.eight_at_s)), left = P.t("today.left", { t: fh(ceilMin(s.work_left_s)) });
         cols = pl > 0 && typeof s.est_s === "number"
-          ? col("flag", `Faci ${tl} la`, eight, left, "gr") + mid + col("door", "Poți pleca la", hm(ceilMin(s.est_s)), "", "am")
-          : col("flag", `Faci ${tl} și pleci la`, eight, left, "gr one");
+          ? col("flag", P.t("today.reach", { tl }), eight, left, "gr") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), "", "am")
+          : col("flag", P.t("today.reachLeave", { tl }), eight, left, "gr one");
       } else {
         cols = pl > 0 && typeof s.est_s === "number"
-          ? col("flag", `Cele ${tl}`, "Făcute ✓", "", "gr done") + mid + col("door", "Poți pleca la", hm(ceilMin(s.est_s)), "", "am")
-          : col("flag", `Cele ${tl}`, "Făcute ✓", "poți pleca", "gr one done");
+          ? col("flag", P.t("today.all", { tl }), P.t("today.done"), "", "gr done") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), "", "am")
+          : col("flag", P.t("today.all", { tl }), P.t("today.done"), P.t("today.canLeave"), "gr one done");
       }
       const c3 = r("c3"), one = cols.includes(" one");
       c3.classList.toggle("single", one);
@@ -125,9 +129,9 @@
       const pr = r("progRow"); pr.hidden = !s.schedule;
       if (s.schedule) {
         if (r("progSched").textContent !== s.schedule) r("progSched").textContent = s.schedule;
-        const late = s.late_over ? `întârziere ${s.late_min} min — anunță!` : "";
+        const late = s.late_over ? P.t("today.late", { n: s.late_min }) : "";
         if (r("progLate").textContent !== late) r("progLate").textContent = late;
-      }    }    const pd = r("progD"); pd.textContent = tgt > 0 ? "" : (s.day_off || "Zi liberă");
+      }    }    const pd = r("progD"); pd.textContent = tgt > 0 ? "" : (s.day_off || P.t("today.dayoff"));
     // overtime: inelul rămâne plin (verde, cu strălucire lentă) + pastila „+0:23” lângă cronometru + „OVERTIME” mic în pastila de stare
     const overS = tgt > 0 ? Math.max(0, s.worked_s - tgt) : 0, over = overS >= 60;
     r("clock").className = "clock " + (over ? "over " : "") + (st === "REST" ? "REST" : pct >= 100 ? "done" : st === "none" ? "" : st);
@@ -139,15 +143,22 @@
     const ot = r("ot"); ot.hidden = !over; if (over) { ot.textContent = "+" + fh(overS); ot.dataset.tip = "+" + P.fmt.fhs(overS); }
     const b = r("toggle"), cd = s.configured ? s.cooldown_s : 0;
     b.disabled = P.busy || cd > 0;
-    r("toggleM").textContent = !s.configured ? "Configurează conexiunea"
-      : cd > 0 ? `${s.next_label} · ${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : s.next_label;
+    // butonul rotund: pauză (⏸) cât lucrezi, ▶ în pauză / fără pontări; în cooldown arată numărătoarea inversă în locul etichetei
+    const toPause = st === "WORK", ico = toPause ? PAUSE_SVG : PLAY_SVG;
+    if (r("toggleI").dataset.k !== (toPause ? "p" : "w")) { r("toggleI").innerHTML = ico; r("toggleI").dataset.k = toPause ? "p" : "w"; }
+    const rl = cd > 0 ? `${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : P.t(toPause ? "today.shortPause" : "today.shortWork");
+    if (r("toggleM").textContent !== rl) r("toggleM").textContent = rl;
+    b.classList.toggle("cd", cd > 0);
+    const full = !s.configured ? P.t("today.setup") : s.next_label;
+    if (b.getAttribute("aria-label") !== full) b.setAttribute("aria-label", full);
     // a doua linie a butonului: doar în pauză, cât a mai rămas din pauza obligatorie
     const mmss = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
     let sub = "";
-    if (s.configured && st === "REST") { const left = s.break_s - s.rested_s; sub = left > 0 ? `pauză: mai ai ${mmss(left)}` : `pauză depășită cu ${mmss(-left)}`; }
+    if (s.configured && st === "REST") { const left = s.break_s - s.rested_s; sub = left > 0 ? P.t("today.breakLeft", { t: mmss(left) }) : P.t("today.breakOver", { t: mmss(-left) }); }
     if (r("toggleS").textContent !== sub) r("toggleS").textContent = sub;
-    b.title = cd > 0 ? "Minim 2 minute între pontări." : "";
-    b.className = "toggle " + (!s.configured ? "alt" : s.status === "WORK" ? "toREST live" : "");
+    const bt = cd > 0 ? P.t("today.cdTitle") : full;
+    if (b.title !== bt) b.title = bt;
+    b.classList.toggle("toREST", st === "WORK"); b.classList.toggle("toWORK", st === "REST"); b.classList.toggle("alt", !s.configured);
   }
 
   async function onToggle() {
@@ -162,7 +173,12 @@
 
   P.on("state", paint);
   P.router.register("home", {
-    mount(root) { if (!built) build(root); },
+    mount(root, sub, fresh) {
+      if (!built) build(root);
+      // intrare în cascadă (ceas, cronometru, rânduri, Program, panoul de jos, buton); nu la reîmprospătarea de 1 s
+      if (fresh) P.enter(root.querySelectorAll(".clock, .sclock, .tright .row, .tfoot"));
+    },
     unmount() {},
+    reset() { built = false; if (el) el.innerHTML = ""; paint.live = undefined; },      // schimbarea limbii: se reconstruiește la următorul mount
   });
 })();

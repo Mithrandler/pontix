@@ -2,7 +2,7 @@
 #v-help { flex-direction: row; gap: var(--sp-8); }
 .hlp { flex: 1; min-height: 0; min-width: 0; display: flex; gap: var(--sp-8); width: 100%; max-width: 980px; margin: 0 auto; }
 .hlp > .side { padding-top: var(--sp-1); }
-.hlp-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-3); max-width: 680px; animation: rise .4s var(--ease) both; }
+.hlp-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-3); max-width: 680px; }
 .hlp-h { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.2px; }
 .hlp-h .hic svg { width: 22px; height: 22px; }
 .hlp-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; }

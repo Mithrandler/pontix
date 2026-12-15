@@ -45,6 +45,7 @@ try:
     import autostart
     import datadir
     import hotkey
+    import i18n
     import idle
     import logo
     import single
@@ -69,6 +70,14 @@ REPORT = Path(os.environ["PONTAJ_REPORT"]) if os.environ.get("PONTAJ_REPORT") el
 REPORT_PLACEHOLDER = "/*__REPORT_DATA__*/null"
 COLORS = {WORK: "#22a455", REST: "#f0920d", None: "#8a929e"}
 POPUP_SIZE = (440, 390)
+
+
+def config_lang() -> str:
+    """Limba din config.json, citită direct (pentru mesaje afișate înainte să existe Controller-ul)."""
+    try:
+        return i18n.norm_lang(json.loads((FOLDER / "config.json").read_text(encoding="utf-8-sig")).get("lang"))
+    except Exception:
+        return i18n.DEFAULT_LANG
 
 
 def session_ending() -> bool:
@@ -137,7 +146,7 @@ class Api:
                 try:
                     autostart.sync(bool(start_with_windows))
                 except OSError:
-                    r["warning"] = "Nu am putut seta pornirea cu Windows; o poți bifa din Setări › Aplicație."
+                    r["warning"] = self._c._t("warn.autostart_setup")
             self._ui.refresh_tray()
         return r
 
@@ -172,7 +181,7 @@ class Api:
         try:
             y, m = int(y), int(m)
             if not REPORT.exists():
-                return {"ok": False, "error": "Lipsește șablonul raportului (report.html)."}
+                return {"ok": False, "error": self._c._t("err.report_tpl")}
             html = REPORT.read_text(encoding="utf-8")
             data = json.dumps(self._c.report_data(y, m), ensure_ascii=False).replace("</", "<\\/")
             out = Path(os.environ.get("TEMP") or Path.home()) / f"pontaj-raport-{y}-{m:02d}.html"
@@ -181,18 +190,19 @@ class Api:
             return {"ok": True}
         except Exception as e:           # fără URL/token în mesaj sau log
             log_error(traceback.format_exc())
-            return {"ok": False, "error": f"Nu am putut deschide raportul ({type(e).__name__})."}
+            return {"ok": False, "error": self._c._t("err.report_open", t=type(e).__name__)}
 
     # ---- popup inactivitate ----
     def popup_info(self):
+        lang = self._c.lang                  # popup-ul își ia limba de aici (se schimbă fără repornire)
         if self._ui.popup_mode == "confirm":
-            return {"mode": "confirm", "idle_from": "", "idle_to": "", "idle_min": 0}
+            return {"mode": "confirm", "idle_from": "", "idle_to": "", "idle_min": 0, "lang": lang}
         ev = self._ui.idle_event
         if self._ui.popup_mode == "idle" and ev:
             a, b = ev["idle_from"], ev["idle_to"]
             return {"mode": "idle", "idle_from": f"{a:%H:%M}", "idle_to": f"{b:%H:%M}",
-                    "idle_min": int(ev["minutes"])}
-        return {"mode": "pause", "idle_from": "", "idle_to": "", "idle_min": 0}
+                    "idle_min": int(ev["minutes"]), "lang": lang}
+        return {"mode": "pause", "idle_from": "", "idle_to": "", "idle_min": 0, "lang": lang}
 
     def idle_resolve(self, choice):
         ev, r = self._ui.idle_event, {"ok": True}
@@ -206,7 +216,7 @@ class Api:
     def confirm_toggle(self):
         """„Da" din popup-ul de confirmare: abia acum se face pontarea (la fel ca butonul din Azi)."""
         if self._ui.popup_mode != "confirm":
-            return {"ok": False, "error": "Confirmarea a expirat."}
+            return {"ok": False, "error": self._c._t("err.confirm_expired")}
         r = self.toggle()
         if r.get("ok"):
             self._ui.finish_confirm()
@@ -215,6 +225,14 @@ class Api:
     def confirm_cancel(self):
         self._ui.finish_confirm()
         return {"ok": True}
+
+    # ---- limbă ----
+    def set_lang(self, code):
+        """Salvează limba ("ro" | "en") imediat; tray-ul, titlurile ferestrelor și notificările o preiau fără repornire."""
+        r = self._c.set_lang(code)
+        if r.get("ok"):
+            self._ui.apply_lang()
+        return r
 
     # ---- setări ----
     def settings(self):
@@ -234,9 +252,9 @@ class Api:
             try:
                 autostart.sync(bool(payload.get("autostart")))
             except OSError:
-                r["warning"] = "Nu am putut modifica pornirea cu Windows."
+                r["warning"] = self._c._t("warn.autostart")
             self._ui.apply_hotkey()
-            self._ui.refresh_tray()
+            self._ui.apply_lang()
         return r
 
     # ---- actualizări ----
@@ -250,7 +268,7 @@ class Api:
         except Exception:
             log_error(traceback.format_exc())
             return {"current": VERSION, "latest": None, "staged": None, "state": "eroare",
-                    "message": "Nu am putut verifica actualizările."}
+                    "message": self._c._t("upd.check_failed")}
 
     def update_apply_now(self):
         return self._ui.apply_update()
@@ -297,22 +315,44 @@ class Ui:
         self._icon_title = None
         self.hotkey: "hotkey.GlobalHotkey | None" = None
         self.window = webview.create_window(
-            "Pontix" + (" [test]" if DRY_RUN else ""), url=str(INDEX), js_api=Api(self),
+            self._win_title(), url=str(INDEX), js_api=Api(self),
             width=1000, height=700, min_size=(720, 540), background_color="#f4f5f7",
             hidden=START_HIDDEN)
         self.window.events.closing += self._on_closing
         # Popup-ul se creează O SINGURĂ DATĂ, ascuns, și apoi doar se arată/ascunde.
         # (Ferestrele create după ce prima a fost distrusă rămâneau fără punte JS.)
         self.popup = webview.create_window(
-            "Pontix · pauză", url=str(POPUP), js_api=Api(self), width=POPUP_SIZE[0],
+            self._t("win.popup"), url=str(POPUP), js_api=Api(self), width=POPUP_SIZE[0],
             height=POPUP_SIZE[1], resizable=False, on_top=True, hidden=True,
             background_color="#181c22", **self._popup_pos())
         self.popup.events.closing += self._on_popup_closing
+        # textele meniului sunt funcții: se recitesc la fiecare deschidere, deci schimbarea limbii se vede imediat
         self.icon = pystray.Icon("pontix", make_icon(COLORS[None]), "Pontix", pystray.Menu(
-            pystray.MenuItem("Arată fereastra", lambda: self.show(), default=True),
-            pystray.MenuItem("Comută", lambda: self.tray_toggle()),
-            pystray.MenuItem("Ieșire", lambda: self.quit()),
+            pystray.MenuItem(lambda item: self._t("tray.show"), lambda: self.show(), default=True),
+            pystray.MenuItem(lambda item: self._t("tray.toggle"), lambda: self.tray_toggle()),
+            pystray.MenuItem(lambda item: self._t("tray.quit"), lambda: self.quit()),
         ))
+
+    # ---- limbă ----
+    def _t(self, key: str, **kw) -> str:
+        return i18n.tr(key, self.c.lang, **kw)
+
+    def _win_title(self) -> str:
+        return "Pontix" + (self._t("win.test") if DRY_RUN else "")
+
+    def apply_lang(self) -> None:
+        """După schimbarea limbii: titlurile ferestrelor, meniul și titlul din tray, mesajele următoare."""
+        for w, title in ((self.window, self._win_title()), (self.popup, self._t("win.popup"))):
+            try:
+                w.set_title(title)
+            except Exception:
+                log_error(traceback.format_exc())
+        self._icon_title = None
+        try:
+            self.icon.update_menu()
+        except Exception:
+            log_error(traceback.format_exc())
+        self.refresh_tray()
 
     # ---- fereastră ----
     def _allow_close(self) -> bool:
@@ -358,7 +398,7 @@ class Ui:
     def tray_toggle(self) -> None:
         r = self.c.toggle()
         if not r.get("ok"):
-            self.icon.notify(r.get("error", "Eroare"), "Pontix")
+            self.icon.notify(r.get("error", self._t("ntf.error")), "Pontix")
             if r.get("need_setup"):
                 self.show()
         self.end_of_day(r)
@@ -416,7 +456,7 @@ class Ui:
             else:
                 log_error(f"Scurtătura {hotkey.DEFAULT_LABEL} nu a putut fi înregistrată (probabil o folosește alt program).")
                 try:
-                    self.icon.notify(f"Scurtătura {hotkey.DEFAULT_LABEL} e folosită de alt program și nu a putut fi activată.", "Pontix")
+                    self.icon.notify(self._t("ntf.hotkey", k=hotkey.DEFAULT_LABEL), "Pontix")
                 except Exception:
                     pass
         elif not want and self.hotkey is not None:
@@ -493,14 +533,14 @@ class Ui:
         if COLORS[st] != self._icon_color:       # nu recrea iconul în fiecare secundă
             self._icon_color = COLORS[st]
             self.icon.icon = make_icon(COLORS[st])
-        title = f"{s['label']} · lucrat {s['worked'][:5]}"
+        title = self._t("tray.title", label=s["label"], w=s["worked"][:5])
         if title != self._icon_title:            # titlul la minut, nu la secundă
             self._icon_title = title
             self.icon.title = title
         today = date.today()
         if s["rest_over"] and not s["pause_popup"] and (today, "pauza") not in self.notified:
             self.notified.add((today, "pauza"))
-            self.icon.notify("Pauza a depășit limita.", "Pontix")
+            self.icon.notify(self._t("ntf.pause_over"), "Pontix")
         if st == WORK and (today, "8h") not in self.notified:
             done = self.c.take_done_message(datetime.now())     # o dată pe zi; "" în zile libere / sub 8 h
             if done:
@@ -512,10 +552,7 @@ class Ui:
                 self.icon.notify(warn, "Pontix")
         for msg in self.c.take_over_messages(datetime.now()):   # +1 h, +2 h… recuperat azi; „Ești la zi!”
             self.icon.notify(msg, "Pontix")
-        msgs = {"late": "Ai întârziat mai mult de o oră față de program. Trebuie să anunți.",
-                "start": "Nu ai pontat azi. Pornește lucrul din Pontix.",
-                "end": "E trecut de ora de plecare și ești încă pe WORKING.",
-                "break": ""}
+        msgs = {"late": self._t("ntf.late"), "start": self._t("ntf.start"), "end": self._t("ntf.end"), "break": ""}
         for key in self.c.due_reminders(datetime.now()):
             if (today, key) not in self.notified:
                 self.notified.add((today, key))
@@ -537,13 +574,13 @@ class Ui:
         """Pornește scriptul de înlocuire (așteaptă ieșirea acestui proces) și închide aplicația."""
         inst = updater.install_dir()
         if inst is None:
-            return {"ok": False, "error": "Disponibil doar în aplicația instalată."}
+            return {"ok": False, "error": self._t("err.only_installed")}
         staged = updater.staged_version(inst)
         if not staged or not updater.is_newer(staged, VERSION):
-            return {"ok": False, "error": "Nu există o actualizare pregătită."}
+            return {"ok": False, "error": self._t("err.no_staged")}
         ok, msg = updater.launch_apply(inst)
         if not ok:
-            return {"ok": False, "error": msg}
+            return {"ok": False, "error": msg if self.c.lang == "ro" else self._t("upd.failed")}
         threading.Timer(0.5, self.quit).start()      # răspunsul ajunge întâi în UI
         return {"ok": True}
 
@@ -583,7 +620,8 @@ def crash_dialog(text: str) -> None:
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(
-            0, f"Salvat și în {FOLDER / 'error.log'}\n\n{text[-1500:]}", "Pontix a crăpat", 0x10)
+            0, i18n.tr("box.crash_saved", config_lang(), path=FOLDER / "error.log") + f"\n\n{text[-1500:]}",
+            i18n.tr("box.crash_title", config_lang()), 0x10)
     except Exception:
         pass
 
@@ -608,8 +646,7 @@ if __name__ == "__main__":
                 datadir.migrate_from(old, FOLDER)
         if not single.acquire("Local\\Pontix-" + hashlib.sha1(str(FOLDER).lower().encode()).hexdigest()[:12]):
             if not START_HIDDEN:             # pornit manual cât timp rulează deja
-                single.message("Pontix rulează deja sau încă pornește (la prima rulare antivirusul poate scana "
-                               "fișierele câteva secunde). Caută iconul din zona de notificări (tray).")
+                single.message(i18n.tr("box.running", config_lang()))
             sys.exit(0)
         try:                                 # actualizare descărcată ieri → se instalează acum, înainte de UI
             _inst = updater.install_dir()

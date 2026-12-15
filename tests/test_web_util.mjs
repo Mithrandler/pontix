@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 const code = fs.readFileSync(new URL("../web/js/util.js", import.meta.url), "utf8");
 const ctx = { window: {}, console };
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL("../web/js/i18n.js", import.meta.url), "utf8"), ctx);   // se încarcă primul, ca în index.html
 vm.runInContext(code, ctx);
 const P = ctx.window.P;
 
