@@ -1,4 +1,4 @@
-﻿/* Ecranul „Azi" */
+/* Ecranul „Azi" */
 #v-home { gap: 0; overflow: hidden; }
 
 /* două tile-uri egale (ceas+cronometru | cifre), aceeași distanță între ele, față de margini și față de butonul de jos (--g) */
@@ -113,3 +113,15 @@
 .c3 { align-items: stretch; } .c3 .mid { align-self: center; display: grid; place-items: center; gap: 3px; color: var(--muted); } .c3 .mid svg { width: 20px; height: 20px; }
 .c3 .chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); background: var(--orange-bg); color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange-line); white-space: nowrap; }
 @media (max-height: 640px) { .phead { margin-bottom: 6px; padding-bottom: 6px; } .c3 .big { font-size: 32px; margin-top: 4px; } .c3 .sub { margin-top: 3px; } }
+
+/* decis (16.12, varianta A): tot cardul cronometrului e butonul; în dreapta, după o linie, acțiunea (iconiță + „Ia pauză” / „Înapoi la lucru”) */
+.sclock.can { cursor: pointer; transition: border-color .25s, box-shadow .25s, transform .25s var(--ease); }
+.sclock.can:hover { border-color: var(--lab); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab) 14%, transparent), 0 0 30px -10px var(--lab); transform: translateY(-1px); }
+.sclock.can:active { transform: scale(.985); }
+.sclock .rbtn, .sclock .rbtn:hover:not(:disabled), .sclock .rbtn:active:not(:disabled) { width: 104px; height: 80%; min-height: 64px; border-radius: 0; background: none; color: var(--lab);
+  border-left: 1px solid var(--line-2); padding: 0 4px 0 14px; transform: none; filter: none; gap: 6px; font-size: 13px; line-height: 1.2; text-align: center; white-space: normal; }
+.sclock .rbtn .ri svg { width: 30px; height: 30px; }
+.sclock .rbtn.cd { color: var(--muted); }
+.sclock .rbtn:disabled { opacity: 1; }
+.sclock[data-st="none"] { --lab: var(--accent); }
+@media (max-width: 800px) { .sclock .rbtn, .sclock .rbtn:hover:not(:disabled) { width: 86px; padding-left: 10px; font-size: 11.5px; } .sclock .rbtn .ri svg { width: 24px; height: 24px; } }

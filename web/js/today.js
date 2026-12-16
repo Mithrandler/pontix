@@ -32,6 +32,7 @@
           <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>${P.t("today.program")}</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
         </dl>
           <div class="sclock" data-r="sclock">
+            <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div>
             <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div>
             <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
           </div>
@@ -59,7 +60,9 @@
       rot("hS", s * 6); rot("hM", m * 6); rot("hH", h * 30);
     };
     tick(); clearInterval(tickT); tickT = setInterval(tick, 50);
-    r("toggle").onclick = onToggle;
+    r("toggle").onclick = e => { e.stopPropagation(); onToggle(); };
+    // decis (varianta A): tot cardul cronometrului e butonul de comutare
+    r("sclock").onclick = () => { if (!r("toggle").disabled) onToggle(); };
     built = true;
     if (P.live) paint(P.live);
   }
@@ -149,9 +152,10 @@
     // butonul rotund: pauză (⏸) cât lucrezi, ▶ în pauză / fără pontări; în cooldown arată numărătoarea inversă în locul etichetei
     const toPause = st === "WORK", ico = toPause ? PAUSE_SVG : PLAY_SVG;
     if (r("toggleI").dataset.k !== (toPause ? "p" : "w")) { r("toggleI").innerHTML = ico; r("toggleI").dataset.k = toPause ? "p" : "w"; }
-    const rl = cd > 0 ? `${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : P.t(toPause ? "today.shortPause" : "today.shortWork");
+    const rl = cd > 0 ? `${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : P.t(toPause ? "today.shortPause" : "today.shortWork");   // decis: un cuvânt („Ia pauză” se citea „la pauză”)
     if (r("toggleM").textContent !== rl) r("toggleM").textContent = rl;
     b.classList.toggle("cd", cd > 0);
+    sc.classList.toggle("can", !b.disabled);
     const full = !s.configured ? P.t("today.setup") : s.next_label;
     if (b.getAttribute("aria-label") !== full) b.setAttribute("aria-label", full);
     // a doua linie a butonului: doar în pauză, cât a mai rămas din pauza obligatorie

@@ -42,8 +42,9 @@
     if (entering) el.classList.add("on");
     document.querySelectorAll("#rnav .rb").forEach(b => b.classList.toggle("on", b.dataset.r === name));
     P.ui.slide(P.$("rnav"));
-    const ind = P.$("rnav").querySelector(":scope > .ind"); if (ind) ind.style.opacity = name === "help" ? "0" : "1";   // pe Ajutor nu e nicio filă activă
+    const ind = P.$("rnav").querySelector(":scope > .ind"); if (ind) ind.style.opacity = name === "help" || name === "settings" ? "0" : "1";   // pe Ajutor / Setări nu e nicio filă activă în meniu
     P.$("helpBtn").classList.toggle("on", name === "help");
+    P.$("setBtn").classList.toggle("on", name === "settings");
     // al treilea argument: "enter" = ecranul tocmai se deschide, "sub" = doar altă sub-rută, "" = nimic nou → ecranul decide ce animă (P.enter)
     try { screens[name].mount(el, sub, entering ? "enter" : subChanged ? "sub" : ""); } catch (e) { console.error(e); }
   };
@@ -75,6 +76,17 @@
   /* ---------- bara de sus ---------- */
   document.querySelectorAll("#rnav .rb").forEach(b => b.onclick = () => P.nav(b.dataset.r));
   P.$("helpBtn").onclick = () => P.nav("help");
+  P.$("setBtn").onclick = () => P.nav("settings");
+  /* versiune nouă pregătită: bulină pe roata dințată și pe „Aplicație” din meniul Setărilor, tot timpul cât e disponibilă
+     (update_status nu folosește rețeaua: doar citește ce a descărcat deja verificarea zilnică) */
+  P.updBadge = u => {
+    const v = u && u.state === "pregatit" && u.staged ? u.staged : "";
+    document.documentElement.classList.toggle("upd-avail", !!v);
+    const b = P.$("setBtn"), t = v ? P.t("set.updateNow", { v }) : P.t("nav.settings");
+    if (b.title !== t) { b.title = t; b.setAttribute("aria-label", t); }
+  };
+  const updPoll = async () => { try { P.updBadge(await P.api().update_status()); } catch (e) { /* fără API (încă) */ } };
+  window.addEventListener("pywebviewready", () => { setTimeout(updPoll, 1500); setInterval(updPoll, 5 * 60 * 1000); });
   // poziționare fără animație la: redimensionare, font încărcat, fereastră afișată din tray (ResizeObserver + visibility)
   const slideTop = () => P.ui.slide(P.$("rnav"), true);
   window.addEventListener("resize", slideTop);

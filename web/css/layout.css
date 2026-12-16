@@ -9,7 +9,7 @@
 .rb { display: inline-flex; align-items: center; gap: 7px; }
 .rb .ic { width: 17px; height: 17px; stroke-width: 1.7; transition: color .2s, transform .3s var(--ease); }
 .rb:hover .ic { transform: translateY(-1px); } .rb.on .ic { color: var(--accent); }
-@media (max-width: 899px) { .rb .ic { display: none; } }
+@media (max-width: 899px) { .rb { padding: 0 9px; gap: 5px; } .topbar { gap: 8px; padding: 0 16px; } .lang-sw { margin-left: 6px; } .help-btn { margin-left: 6px; } .gear-btn + .help-btn { margin-left: 6px; } }   /* iconițele rămân și în fereastra mică (decis 16.12) */
 .rb:hover, .rb.on { color: var(--text); }
 /* linia elastică (P.ui.slide): left/right animate separat, cu tranziții puse din JS după direcție */
 .ind { position: absolute; bottom: -1px; left: 0; right: 100%; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0;
@@ -142,3 +142,15 @@ textarea.in-t { width: 100%; height: auto; min-height: 84px; padding: var(--sp-2
 .help-btn { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted); font-weight: 700; margin-left: 10px;
             display: inline-grid; place-items: center; transition: color .2s, border-color .2s, background .2s, transform .15s var(--ease); }
 .help-btn:hover, .help-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); } .help-btn:active { transform: scale(.94); }
+/* Setări: cerc cu roată dințată lângă „?”; roata se învârte puțin la hover, iar când ești în Setări e albastră */
+.gear-btn .ic { width: 17px; height: 17px; stroke-width: 1.7; transition: transform .5s var(--ease); } .gear-btn:hover .ic { transform: rotate(60deg); }
+.gear-btn.on { color: var(--accent); } .gear-btn + .help-btn { margin-left: 8px; }
+
+/* versiune nouă disponibilă (P.updBadge): bulină pe roata dințată și pe „Aplicație” din meniul Setărilor */
+.gear-btn { position: relative; }
+.upd-avail .gear-btn::after, .upd-avail #v-settings .side button[data-id="aplicatie"]::after { content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--green-solid); box-shadow: 0 0 0 2px var(--bg); animation: updPulse 2s ease-in-out infinite; }
+.upd-avail .gear-btn::after { position: absolute; top: -2px; right: -2px; }
+.upd-avail #v-settings .side button[data-id="aplicatie"]::after { margin-left: auto; flex: none; }
+.upd-avail .gear-btn { color: var(--text); border-color: var(--green-solid); }
+@keyframes updPulse { 50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px rgba(79,179,148,.35); } }

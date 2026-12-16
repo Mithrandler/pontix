@@ -1,0 +1,32 @@
+/* Omulețul de lângă cronometru (miner.js): paleta „culori naturale” + animațiile. Lucru → .mw, pauză → .mr, fără pontare → ascuns. */
+.miner { flex: none; width: 112px; height: 83px; position: relative; pointer-events: none; --skin:#f1c08f;--skin2:#d9a273;--shirt:#3b5ba5;--pants:#2c3e6b;--pants2:#34497d;--vest:#f28c28;--stripe:#ffe08a;--helm:#f6c445;--brim:#e0a92b;--boot:#4a3426;--wood:#9a6b3f;--steel:#c9d1dc;--rock:#4b5263;--rock2:#5d6577;--rock3:#3c4250;--ore:#e8b84a;--crate:#8a5a35;--crate2:#6e4527;--cup:#7b97ff }
+.miner svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: none; }
+.sclock[data-st="WORK"] .miner .mw, .sclock[data-st="REST"] .miner .mr { display: block; }
+.sclock[data-st="none"] .miner { display: none; }
+@media (max-width: 800px) { .miner { width: 80px; height: 59px; } }
+.miner .m-swing{transform-box:view-box;transform-origin:50px 43px;animation:mswing 1.15s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes mswing{0%{transform:rotate(-34deg)}30%{transform:rotate(-46deg)}49%{transform:rotate(10deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}57%{transform:rotate(6deg)}100%{transform:rotate(-34deg)}}
+.miner .m-body{transform-box:view-box;transform-origin:46px 90px;animation:mlean 1.15s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes mlean{0%{transform:rotate(-3deg)}30%{transform:rotate(-6deg) translateY(-1px)}49%,57%{transform:rotate(4deg)}100%{transform:rotate(-3deg)}}
+.miner .m-rk{transform-box:view-box;transform-origin:104px 90px;animation:mshake 1.15s linear infinite}
+@keyframes mshake{0%,48%{transform:none}51%{transform:translateX(1.4px)}54%{transform:translateX(-1px)}57%,100%{transform:none}}
+.miner .m-crack{opacity:0;animation:mcrack 1.15s linear infinite}@keyframes mcrack{0%,48%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+.miner .m-sp{opacity:0;animation:msp 1.15s ease-out infinite}
+@keyframes msp{0%,48%{opacity:0;transform:none}50%{opacity:1}72%{opacity:0;transform:translate(var(--dx),var(--dy))}100%{opacity:0}}
+.miner .m-dust{opacity:0;transform-box:fill-box;transform-origin:center;animation:mdust 1.15s ease-out infinite}
+@keyframes mdust{0%,49%{opacity:0;transform:scale(.3)}52%{opacity:.55}88%{opacity:0;transform:scale(1.7) translateY(-3px)}100%{opacity:0}}
+.miner .m-chip{opacity:0;animation:mchip 1.15s cubic-bezier(.3,0,.7,1) infinite}
+@keyframes mchip{0%,49%{opacity:0;transform:none}52%{opacity:1}85%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(160deg)}100%{opacity:0}}
+.beam{animation:mbeam 1.15s ease-in-out infinite}@keyframes mbeam{0%,100%{opacity:.10}49%{opacity:.18}}
+.miner .m-blink{transform-box:fill-box;transform-origin:center;animation:mblink 4.2s infinite}@keyframes mblink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+.miner .m-eat{transform-box:view-box;transform-origin:40px 46px;animation:meat 2.4s ease-in-out infinite}
+@keyframes meat{0%,18%{transform:rotate(0)}38%,56%{transform:rotate(-58deg)}76%,100%{transform:rotate(0)}}
+.miner .m-sand{animation:mbite 7.2s steps(1) infinite}
+@keyframes mbite{0%,15%{clip-path:inset(0 0 0 0)}16%,48%{clip-path:inset(0 0 0 28%)}49%,81%{clip-path:inset(0 0 0 52%)}82%,100%{clip-path:inset(0 0 0 74%)}}
+.miner .m-chew{transform-box:fill-box;transform-origin:center;animation:mchew 2.4s linear infinite}
+@keyframes mchew{0%,52%{transform:scale(1,.6)}57%{transform:scale(1.15,1.4)}62%{transform:scale(1,.5)}67%{transform:scale(1.15,1.4)}72%{transform:scale(1,.5)}77%{transform:scale(1.1,1.2)}82%,100%{transform:scale(1,.6)}}
+.miner .m-breath{transform-box:view-box;transform-origin:40px 66px;animation:mbreath 3.2s ease-in-out infinite}@keyframes mbreath{50%{transform:translateY(-.8px)}}
+.miner .m-steam{fill:none;stroke:#aab2c0;stroke-width:1.6;stroke-linecap:round;opacity:0;animation:msteam 2.8s ease-in-out infinite}
+.miner .m-steam.b{animation-delay:1.4s}@keyframes msteam{0%{opacity:0;transform:translateY(3px)}35%{opacity:.7}100%{opacity:0;transform:translateY(-9px)}}
+.miner .m-crumb{opacity:0;animation:mcrumb 2.4s ease-in infinite}@keyframes mcrumb{0%,56%{opacity:0;transform:none}60%{opacity:1}90%{opacity:0;transform:translate(var(--dx),24px)}100%{opacity:0}}

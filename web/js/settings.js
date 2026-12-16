@@ -154,6 +154,7 @@
   let updStaged = null;
   function updPaint(u, msg) {
     updStaged = u && u.staged ? u.staged : null;
+    P.updBadge(u);
     const b = $("updBtn"), m = $("updMsg"), src = u && u.state === "doar_sursa" && !updStaged;
     b.textContent = updStaged ? P.t("set.updateNow", { v: updStaged }) : P.t("set.checkNow");
     b.classList.toggle("alt", !updStaged); b.disabled = !!src;
