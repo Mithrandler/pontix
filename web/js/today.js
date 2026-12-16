@@ -35,6 +35,7 @@
             <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div><i class="sc-sep" aria-hidden="true"></i>
             <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div><i class="sc-sep" aria-hidden="true"></i>
             <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
+            <div class="sc-hov" aria-hidden="true"><span class="ri" data-r="hovI"></span><span data-r="hovM"></span></div>
           </div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
       </div>`;
@@ -154,6 +155,9 @@
     if (r("toggleI").dataset.k !== (toPause ? "p" : "w")) { r("toggleI").innerHTML = ico; r("toggleI").dataset.k = toPause ? "p" : "w"; }
     const rl = cd > 0 ? `${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : P.t(toPause ? "today.shortPause" : "today.shortWork");   // decis: un cuvânt („Ia pauză” se citea „la pauză”)
     if (r("toggleM").textContent !== rl) r("toggleM").textContent = rl;
+    // la hover, aceeași acțiune (iconiță + cuvânt) acoperă tot cardul (today.css .sc-hov)
+    if (r("hovI").dataset.k !== r("toggleI").dataset.k) { r("hovI").innerHTML = ico; r("hovI").dataset.k = r("toggleI").dataset.k; }
+    const hm = P.t(toPause ? "today.shortPause" : "today.shortWork"); if (r("hovM").textContent !== hm) r("hovM").textContent = hm;
     b.classList.toggle("cd", cd > 0);
     sc.classList.toggle("can", !b.disabled);
     const full = !s.configured ? P.t("today.setup") : s.next_label;
