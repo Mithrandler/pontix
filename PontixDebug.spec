@@ -2,7 +2,7 @@
 from PyInstaller.utils.hooks import collect_submodules
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('web', 'web')]
+datas = [('web', 'web'), ('LICENSE', '.'), ('NOTICE', '.')]
 binaries = []
 hiddenimports = ['pystray._win32', 'truststore']
 hiddenimports += collect_submodules('pystray')

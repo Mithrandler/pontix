@@ -128,3 +128,24 @@
 
 /* decis (16.12): „Faci 8 ore la” / „Poți pleca la” — tot textul centrat în placă (etichetă, oră, rândul de dedesubt) */
 .c3 .col { text-align: center; align-items: center; } .c3 .lbl { justify-content: center; }
+
+/* decis (16.12): placa cu cifre — rânduri egale, conținutul fiecăruia centrat pe verticală; etichete, iconițe și cifre
+   cresc/scad odată cu placa (container queries), deci arată la fel de echilibrat la orice mărime a ferestrei */
+.tright { container-type: size; display: grid; grid-auto-rows: minmax(0, 1fr); align-content: stretch; padding: 0; --px: clamp(12px, 5cqw, 30px); }
+.tright .row { --px: clamp(12px, 5cqw, 30px); position: relative; min-height: 0; margin: 0; padding: 0 var(--px); border-bottom: 0; gap: clamp(8px, 3cqw, 20px); }
+.tright .row:not(:first-child)::before { content: ""; position: absolute; top: 0; left: var(--px); right: var(--px); border-top: 1px solid var(--line); }
+.tright dt { font-size: clamp(14px, min(4.8cqw, 4.5cqh), 22px); gap: clamp(10px, 3cqw, 18px); }
+.tright .ico { width: clamp(34px, min(11cqw, 11cqh), 60px); height: clamp(34px, min(11cqw, 11cqh), 60px); border-radius: 28%; }
+.tright .ico svg { width: 50%; height: 50%; }
+.tright dd b { font-size: clamp(20px, min(7.8cqw, 8cqh), 46px); white-space: nowrap; }
+.tright dd small { display: block; font-size: clamp(11px, min(3.2cqw, 3.4cqh), 16px); }
+.tright dd small.num { min-height: 0; } .tright dd small:empty { display: none; }
+@container (max-height: 340px) { .tright dd small { display: none; } }
+
+/* decis (16.12): cardul cronometrului = omuleț | cronometru | buton, despărțite de două linii verticale;
+   spațiile din jurul fiecărei linii sunt egale (space-evenly), deci liniile stau centrate între vecini */
+.sclock { justify-content: space-evenly; gap: 6px; padding: 10px 12px; }
+.sclock .cl-info { flex: none; }
+.sclock .sc-sep { flex: none; width: 1px; align-self: stretch; margin: 8px 0; background: var(--line-2); }
+.sclock .rbtn, .sclock .rbtn:hover:not(:disabled), .sclock .rbtn:active:not(:disabled) { width: auto; min-width: 64px; padding: 0 4px; border-left: 0; }
+@media (max-width: 800px) { .sclock { gap: 4px; padding: 8px; } .sclock .rbtn, .sclock .rbtn:hover:not(:disabled) { min-width: 52px; padding: 0 2px; } }

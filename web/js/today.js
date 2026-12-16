@@ -32,8 +32,8 @@
           <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>${P.t("today.program")}</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
         </dl>
           <div class="sclock" data-r="sclock">
-            <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div>
-            <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div>
+            <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div><i class="sc-sep" aria-hidden="true"></i>
+            <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div><i class="sc-sep" aria-hidden="true"></i>
             <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
           </div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
