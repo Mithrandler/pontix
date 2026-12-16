@@ -314,6 +314,8 @@ class Ui:
         self.idle_event: dict | None = None
         self.idle_tracker: IdleTracker | None = None
         self._icon_color = None
+        self._icon_next = 0.0          # când retrimitem imaginea bulinei (vezi refresh_tray)
+        self._icon_started = time.time()
         self._icon_title = None
         self.hotkey: "hotkey.GlobalHotkey | None" = None
         self.window = webview.create_window(
@@ -532,9 +534,14 @@ class Ui:
     def refresh_tray(self) -> None:
         s = self.c.state()
         st = s["status"]
-        if COLORS[st] != self._icon_color:       # nu recrea iconul în fiecare secundă
+        # pystray: o imagine setată înainte ca iconul să fie vizibil doar se memorează, iar la apariție Windows primește
+        # vechea imagine (bulina gri rămânea gri deși statusul era WORK). De aceea retrimitem culoarea: la 2 s în primele
+        # 20 s de la pornire (doar când iconul e vizibil), apoi o dată la 5 min ca plasă de siguranță; altfel doar la schimbare.
+        now = time.time()
+        if COLORS[st] != self._icon_color or (now >= self._icon_next and self.icon.visible):
             self._icon_color = COLORS[st]
             self.icon.icon = make_icon(COLORS[st])
+            self._icon_next = now + (2 if now - self._icon_started < 20 else 300)
         title = self._t("tray.title", label=s["label"], w=s["worked"][:5])
         if title != self._icon_title:            # titlul la minut, nu la secundă
             self._icon_title = title
