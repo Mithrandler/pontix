@@ -110,3 +110,13 @@ def test_save_settings_persists_update_check(tmp_path):
     assert c.save_settings(p)["ok"]
     assert c.settings()["update_check"] is False
     assert load_config(tmp_path)["update_check"] is False
+
+def test_save_settings_frames_off_reaches_state(tmp_path):
+    """Setări › Aplicație › „Chenare la plăci”: implicit pornit; oprit → salvat în config și trimis în state (UI pune .no-frames)."""
+    c, _ = make(tmp_path)
+    assert c.settings()["frames"] is True and c.state()["frames"] is True
+    p = dict(week_target_h=[8, 8, 8, 8, 8, 0, 0], break_min=30, carry_in_min=0, start_date="", popup_repeat_min=10,
+             autostart=False, pause_popup=True, dry_run=True, frames=False)
+    assert c.save_settings(p)["ok"]
+    assert c.settings()["frames"] is False and c.state()["frames"] is False
+    assert load_config(tmp_path)["frames"] is False

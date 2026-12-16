@@ -200,6 +200,7 @@ class Controller:
                 # valori exacte, în secunde (pentru tooltip-urile „exact” din UI)
                 "today_over_s": max(0, _secs(s.diff)), "total_prev_s": _secs(prev), "total_live_s": _secs(prev) + max(0, _secs(s.diff)),
                 "status": st, "label": self.label(st), "dry_run": self.dry_run, "lang": self.lang,
+                "frames": bool(self.cfg.get("frames", True)),
                 "configured": self.configured,
                 "worked": fmt(s.worked), "rested": fmt(s.rested),
                 "worked_s": _secs(s.worked), "rested_s": _secs(s.rested),
@@ -479,6 +480,7 @@ class Controller:
             "carry_in_min": int(c["carry_in_min"]), "start_date": c["start_date"],
             "autostart": bool(c["autostart"]), "pause_popup": bool(c["pause_popup"]), "hotkey_on": bool(c.get("hotkey_on", True)),
             "update_check": bool(c.get("update_check", True)), "version": VERSION, "app_name": APP,
+            "frames": bool(c.get("frames", True)),
             "popup_repeat_min": int(c["popup_repeat_min"]), "dry_run": bool(c["dry_run"]),
             "forced_dry": self.force_dry, "lang": self.lang,
         }
@@ -604,6 +606,7 @@ class Controller:
                        carry_in_min=int(p["carry_in_min"]), start_date=start,
                        autostart=bool(p["autostart"]), pause_popup=bool(p["pause_popup"]), hotkey_on=bool(p.get("hotkey_on", new.get("hotkey_on", True))),
                        update_check=bool(p.get("update_check", new.get("update_check", True))),
+                       frames=bool(p.get("frames", new.get("frames", True))),
                        dry_run=bool(p["dry_run"]))
         except CurlError as e:
             return {"ok": False, "error": self._curl_err(e)}

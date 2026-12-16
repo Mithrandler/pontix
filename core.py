@@ -624,6 +624,7 @@ DEFAULT_CONFIG = {
     "over_notify_on": True,     # notificare la fiecare oră recuperată azi + „Ești la zi!” când totalul ajunge la 0
     "hotkey_on": True,          # scurtătură globală Ctrl+Alt+Shift+P → popup „Pontezi acum?" (confirmare Da/Nu)
     "update_check": True,       # verificare zilnică de actualizări (GitHub Releases)
+    "frames": True,             # chenare la plăci (False = plăci transparente, fără fundal și margine)
     "update_last_check": "",    # ISO date: ultima verificare
     "update_notified": "",      # ISO date: ultima notificare „versiune nouă gata”
     "autostart": False,

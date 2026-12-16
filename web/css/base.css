@@ -45,3 +45,7 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 .cal-stats b, .cal-ytot b { font-size: 24px; } .tb-bal b { font-size: 21px; } .cal-ivr .num { font-size: 18px; }
 @media (max-width: 860px) { .st-kpi .big { font-size: 29px; } }
 @media (max-width: 800px) { .tright dd b { font-size: 22px; } }
+
+/* Setări › Aplicație › „Chenare la plăci” oprit: plăcile rămân pe loc (aceleași spații), dar fără fundal și fără margine */
+.no-frames .tclock, .no-frames .tright, .no-frames .sclock, .no-frames .c3 .col, .no-frames .card, .no-frames .sgroup {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important; }

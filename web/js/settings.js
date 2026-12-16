@@ -113,6 +113,7 @@
           <div class="sgroup">
             ${row("set.version", "", `<div class="ctl" style="flex:1;min-width:0;justify-content:flex-end"><span class="msg muted" id="updMsg" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="num" id="appVer"></span><button class="btn alt sm" id="updBtn" type="button">${P.t("set.checkNow")}</button></div>`)}
             ${row("set.updDaily", "set.updDaily.hint", `<div class="ctl">${sw("sUpd")}</div>`)}
+            ${row("set.frames", "set.frames.hint", `<div class="ctl">${sw("sFrames")}</div>`)}
             ${row("set.autostart", "set.autostart.hint", `<div class="ctl">${sw("sAuto")}</div>`)}
             ${row("set.hotkey", "set.hotkey.hint", `<div class="ctl">${sw("sHot")}</div>`)}
     ${row("set.popup", "set.popup.hint", `<div class="ctl">${sw("sPopup")}</div>`)}
@@ -211,7 +212,7 @@
     $("sReOn").checked = !!s.remind_end_on; $("sReTime").value = s.remind_end || "";
     $("sAuto").checked = s.autostart_real !== null && s.autostart_real !== undefined ? s.autostart_real : s.autostart;
     $("sPopup").checked = s.pause_popup; $("sHot").checked = s.hotkey_on !== false; $("sDry").checked = s.dry_run;
-    $("sUpd").checked = s.update_check !== false; updLoad(s);
+    $("sUpd").checked = s.update_check !== false; $("sFrames").checked = s.frames !== false; updLoad(s);
     $("sDry").disabled = s.forced_dry; if (s.forced_dry) $("sDry").checked = true;
     $("curCfg").textContent = s.has_url
       ? `${s.method} ${s.url_masked} · ${hdrTxt(s.headers_n)}${s.has_body ? P.t("set.withBody") : ""}`
@@ -231,7 +232,7 @@
       remind_end_on: $("sReOn").checked, remind_end: $("sReTime").value.trim(),
       employee_name: $("sName").value.trim(), work_start: $("sWorkStart").value.trim(), remind_break_on: $("sRbOn").checked, remind_break: $("sRbTime").value.trim(),
       remind_done_on: $("sDoneOn").checked, end_day_on: $("sEodOn").checked, over_notify_on: $("sOverOn").checked, break_warn_on: $("sBrkOn").checked,
-      autostart: $("sAuto").checked, pause_popup: $("sPopup").checked, hotkey_on: $("sHot").checked, update_check: $("sUpd").checked, dry_run: $("sDry").checked });
+      autostart: $("sAuto").checked, pause_popup: $("sPopup").checked, hotkey_on: $("sHot").checked, update_check: $("sUpd").checked, frames: $("sFrames").checked, dry_run: $("sDry").checked });
     const e = $("setMsg"); e.className = "msg neg";
     if (!r.ok) { e.textContent = r.error; return; }
     e.textContent = ""; P.toast(r.warning || P.t("set.saved"));     // confirmarea e doar toast-ul care dispare

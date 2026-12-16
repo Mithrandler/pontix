@@ -93,6 +93,7 @@
   P.on("state", s => {
     paintWho(s.employee);
     P.$("dry").hidden = !s.dry_run;
+    document.documentElement.classList.toggle("no-frames", s.frames === false);   // Setări › Aplicație › Chenare
   });
 
   /* ---------- pornire ---------- */
