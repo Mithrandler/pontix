@@ -11,7 +11,7 @@ param(
   [string]$Day = "",       # ex. 2026-11-27: deschide ziua în Calendar (luna/zi); mock-ul are 25, 26 (azi) și 27.11 (Familie + motiv)
   [string]$Name = "",      # înlocuiește numele angajatului din antet (test nume lung)
   [string]$Lang = "ro",    # ro | en: limba interfeței (datele mock se generează în limba cerută: data.json / data-en.json)
-  [string]$St = "",        # "" | REST (în pauză) | CD (WORK + cooldown 102 s): suprascrie starea din mock pentru capturi
+  [string]$St = "",        # "" | REST (în pauză) | CD (WORK + cooldown 102 s) | NONE (nepontat): suprascrie starea din mock pentru capturi
   [switch]$Check           # nu face captură: verifică dacă vreun element derulează / își taie conținutul pe verticală
 )
 # -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 704,500
@@ -36,6 +36,7 @@ try { localStorage.setItem("pontix.lang", "$Lang"); } catch (e) {}
 if ($nameJs) DATA.state.employee = $nameJs;
 if ("$St" === "REST") { Object.assign(DATA.state, {status:"REST", label: DATA.state.lang==="en" ? "ON BREAK" : "PAUZĂ", next_label: DATA.state.lang==="en" ? "Start work" : "Începe lucrul", rested_s: 612}); }
 if ("$St" === "CD") DATA.state.cooldown_s = 102;
+if ("$St" === "NONE") Object.assign(DATA.state, {status: null, label: DATA.state.lang==="en" ? "NOT CLOCKED IN" : "NEPONTAT"});
 window.pywebview = { api: new Proxy({
   state: async()=>DATA.state, month: async()=>DATA.month, dashboard: async()=>DATA.dashboard, settings: async()=>DATA.settings,
   year: async()=>DATA.year, day: async(i)=>(DATA.days && DATA.days[i]) || DATA.day, prior_list: async()=>DATA.prior, prior_suggest: async()=>({ok:true,target_min:8160}),

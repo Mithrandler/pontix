@@ -125,3 +125,6 @@
 .sclock .rbtn:disabled { opacity: 1; }
 .sclock[data-st="none"] { --lab: var(--accent); }
 @media (max-width: 800px) { .sclock .rbtn, .sclock .rbtn:hover:not(:disabled) { width: 86px; padding-left: 10px; font-size: 11.5px; } .sclock .rbtn .ri svg { width: 24px; height: 24px; } }
+
+/* decis (16.12): „Faci 8 ore la” / „Poți pleca la” — tot textul centrat în placă (etichetă, oră, rândul de dedesubt) */
+.c3 .col { text-align: center; align-items: center; } .c3 .lbl { justify-content: center; }

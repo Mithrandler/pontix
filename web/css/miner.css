@@ -2,7 +2,10 @@
 .miner { flex: none; width: 112px; height: 83px; position: relative; pointer-events: none; --skin:#f1c08f;--skin2:#d9a273;--shirt:#3b5ba5;--pants:#2c3e6b;--pants2:#34497d;--vest:#f28c28;--stripe:#ffe08a;--helm:#f6c445;--brim:#e0a92b;--boot:#4a3426;--wood:#9a6b3f;--steel:#c9d1dc;--rock:#4b5263;--rock2:#5d6577;--rock3:#3c4250;--ore:#e8b84a;--crate:#8a5a35;--crate2:#6e4527;--cup:#7b97ff }
 .miner svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: none; }
 .sclock[data-st="WORK"] .miner .mw, .sclock[data-st="REST"] .miner .mr { display: block; }
-.sclock[data-st="none"] .miner { display: none; }
+/* fără pontare (decis 16.12): stă pe ladă și așteaptă — fără sandviș, fără mestecat; respiră, clipește, cana aburește */
+.sclock[data-st="none"] .miner .mr { display: block; }
+.sclock[data-st="none"] .miner .m-sand, .sclock[data-st="none"] .miner .m-crumb { display: none; }
+.sclock[data-st="none"] .miner .m-eat, .sclock[data-st="none"] .miner .m-chew { animation: none; }
 @media (max-width: 800px) { .miner { width: 80px; height: 59px; } }
 .miner .m-swing{transform-box:view-box;transform-origin:50px 43px;animation:mswing 1.15s cubic-bezier(.45,0,.25,1) infinite}
 @keyframes mswing{0%{transform:rotate(-34deg)}30%{transform:rotate(-46deg)}49%{transform:rotate(10deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}57%{transform:rotate(6deg)}100%{transform:rotate(-34deg)}}
