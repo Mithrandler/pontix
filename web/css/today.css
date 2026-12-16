@@ -158,8 +158,8 @@
   font: 700 26px var(--font); letter-spacing: 1px;
   clip-path: circle(0 at calc(100% - 52px) 50%); transition: clip-path .5s cubic-bezier(.4, 0, .2, 1); }
 .sclock[data-st="WORK"] .sc-hov { --hc: var(--orange); }
-/* cuvântul stă exact în centrul cardului; iconița lângă el, în stânga (grilă 1fr | cuvânt | 1fr) */
-.sclock .sc-hov { display: grid; grid-template-columns: 1fr auto 1fr; } .sclock .sc-hov .ri { justify-self: end; }   /* culoarea stării în care treci: pauză = chihlimbar, lucru = verde */
+/* iconița deasupra, cuvântul sub ea, ambele centrate în card */
+.sclock .sc-hov { flex-direction: column; gap: 6px; }   /* culoarea stării în care treci: pauză = chihlimbar, lucru = verde */
 .sclock .sc-hov .ri svg { width: 40px; height: 40px; fill: currentColor; display: block; }
 .sclock .sc-hov > * { opacity: 0; transform: scale(.7); transition: opacity .25s, transform .4s cubic-bezier(.3, .7, .2, 1); }
 .sclock.can:hover .sc-hov { clip-path: circle(150% at calc(100% - 52px) 50%); }
