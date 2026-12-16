@@ -6,6 +6,23 @@
   const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>';
 
+  /* chenarele din ceas: potrivite pe text (getBBox + 9 unități), centrate pe x=100, max 84 unități; textul mare se micșorează până încape.
+     La ecran ascuns getBBox dă 0 → întoarce false și se reîncearcă la următorul paint. */
+  const BOX_MAX = 84, BOX_PAD = 9;
+  function fit(t, rect, meas, cy, h, base) {
+    t.style.fontSize = meas.style.fontSize = "";
+    let w = meas.getBBox().width;
+    if (!(w > 0)) return false;
+    if (w + 2 * BOX_PAD > BOX_MAX) {
+      const px = (base * (BOX_MAX - 2 * BOX_PAD) / w).toFixed(2) + "px";
+      t.style.fontSize = meas.style.fontSize = px; w = meas.getBBox().width;
+    }
+    const bw = Math.min(BOX_MAX, Math.ceil(w) + 2 * BOX_PAD);
+    t.setAttribute("x", 100); t.setAttribute("y", cy);
+    rect.setAttribute("x", 100 - bw / 2); rect.setAttribute("width", bw); rect.setAttribute("y", cy - h / 2); rect.setAttribute("height", h);
+    return true;
+  }
+
   function build(root) {
     el = root;
     root.innerHTML = `
@@ -18,6 +35,8 @@
               <circle class="face" cx="100" cy="100" r="83"/>
               <g data-r="ticks"></g>
               <g class="datewin"><rect x="134" y="86" width="28" height="28" rx="5"/><text class="dmo" data-r="dateMo" x="148" y="93.5"></text><text class="dday" data-r="dateDay" x="148" y="105.5"></text></g>
+              <g class="datewin lbwin"><rect data-r="lbR" x="64" y="62" width="72" height="16" rx="5"/><text data-r="statusText" x="100" y="70"></text></g>
+              <g class="datewin tmwin"><rect data-r="tmR" x="62" y="117" width="76" height="28" rx="6"/><text class="ref" data-r="tmRef" x="100" y="131">00:00<tspan class="s">:00</tspan></text><text data-r="worked" x="100" y="131">00:00<tspan class="s">:00</tspan></text></g>
               <g data-r="hH"><path class="hd o" d="M97 108 L97 62 L100 50 L103 62 L103 108 Z"/><rect class="hd lume" x="98.6" y="64" width="2.8" height="28"/></g>
               <g data-r="hM"><path class="hd o" d="M97.5 108 L97.5 34 L100 24 L102.5 34 L102.5 108 Z"/><rect class="hd lume" x="99" y="36" width="2" height="52"/></g>
               <g data-r="hS"><line class="sec" x1="100" y1="120" x2="100" y2="36"/><circle class="pin2" cx="100" cy="30" r="5"/></g>
@@ -33,9 +52,8 @@
         </dl>
           <div class="sclock" data-r="sclock">
             <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div><i class="sc-sep" aria-hidden="true"></i>
-            <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div><i class="sc-sep" aria-hidden="true"></i>
-            <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
-            <div class="sc-hov" aria-hidden="true" data-clip-ok><div class="hv"><span class="ri" data-r="hovI"></span><span data-r="hovM"></span></div></div>
+            <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span><span class="rs" data-r="toggleS"></span></button><i class="sc-sep" aria-hidden="true"></i>
+            <div class="smith">${P.SMITH ? P.SMITH.work + P.SMITH.rest + P.SMITH.sit : ""}</div>
           </div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
       </div>`;
@@ -65,6 +83,7 @@
     // decis (varianta A): tot cardul cronometrului e butonul de comutare
     r("sclock").onclick = () => { if (!r("toggle").disabled) onToggle(); };
     built = true;
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => { paint.tmFit = paint.lbFit = false; });   // fontul se încarcă după primul paint → chenarele se potrivesc din nou
     if (P.live) paint(P.live);
   }
 
@@ -74,15 +93,13 @@
     const st = s.status || "none";
     // starea (în placa cronometrului): culoarea urmează starea; la schimbare, cifrele și placa „se aprind” scurt
     const sc = r("sclock");
-    if (sc.dataset.st !== undefined && sc.dataset.st !== st) { sc.classList.remove("glow"); void sc.offsetWidth; sc.classList.add("glow"); }
-    sc.dataset.st = st;
-    const lblTxt = s.label + (st === "WORK" && (s.today_over_min || 0) >= 1 ? " " + P.t("today.overtime") : "");
-    if (r("statusText").textContent !== lblTxt) r("statusText").textContent = lblTxt;
-    // cifre fine: ore:minute mari, secundele estompate
-    // fiecare cifră într-un span cu lățime fixă → placa nu își schimbă dimensiunea când se schimbă cifrele
-    const fx = (t) => P.fmt.esc(t).replace(/[0-9:]/g, (c) => `<i class="${c === ":" ? "c" : "d"}">${c}</i>`);
-    const wk = String(s.worked), cut = wk.lastIndexOf(":"), wkHtml = cut > 0 ? `${fx(wk.slice(0, cut))}<small>${fx(wk.slice(cut))}</small>` : fx(wk);
+    if (sc.dataset.st !== undefined && sc.dataset.st !== st) { sc.classList.remove("glow"); void sc.offsetWidth; sc.classList.add("glow"); const ck = r("clock"); ck.removeAttribute("data-glow"); void ck.getBoundingClientRect(); ck.setAttribute("data-glow", ""); }
+    sc.dataset.st = st; r("clock").dataset.st = st;
+    // cronometrul din ceas: HH:MM mari, :SS mici; chenarul se dimensionează pe „00:00:00”, deci nu își schimbă lățimea la fiecare secundă
+    const wk = String(s.worked), cut = wk.lastIndexOf(":"), E = P.fmt.esc;
+    const wkHtml = cut > 0 ? `${E(wk.slice(0, cut))}<tspan class="s">${E(wk.slice(cut))}</tspan>` : E(wk);
     if (r("worked").innerHTML !== wkHtml) r("worked").innerHTML = wkHtml;
+    if (!paint.tmFit) paint.tmFit = fit(r("worked"), r("tmR"), r("tmRef"), 131, 28, 21);
     const rest = r("rest"); rest.textContent = `${s.rested.slice(0, 5).replace(/^0/, "")} / ${fh(s.break_s)}`; rest.className = "num " + (s.rest_over ? "neg" : "");
     // totalul „live”: până ieri + overtime-ul de azi (ziua în curs nu se scade cât e sub 8 h)
     const live = typeof s.total_live_min === "number" ? s.total_live_min : s.total_prev_min;
@@ -147,7 +164,10 @@
     const ringPct = breakLeft !== null ? breakLeft * 100 : pct;
     r("clock").classList.toggle("rest-over", st === "REST" && s.break_s > 0 && s.rested_s > s.break_s);
     r("ring").style.strokeDashoffset = (590.6 * (1 - ringPct / 100)).toFixed(1);
-    const ot = r("ot"); ot.hidden = !over; if (over) { ot.textContent = "+" + fh(overS); ot.dataset.tip = "+" + P.fmt.fhs(overS); }
+    // starea în ceas; la overtime „+H:MM” (accent) după etichetă, cu secundele exacte în tooltip
+    const lb = r("statusText"), lbHtml = P.fmt.esc(s.label || "") + (over ? ` <tspan class="ot">+${P.fmt.esc(fh(overS))}<title>+${P.fmt.esc(P.fmt.fhs(overS))}</title></tspan>` : "");
+    if (lb.innerHTML !== lbHtml) { lb.innerHTML = lbHtml; paint.lbFit = false; }
+    if (!paint.lbFit) paint.lbFit = fit(lb, r("lbR"), lb, 70, 16, 8.5);
     const b = r("toggle"), cd = s.configured ? s.cooldown_s : 0;
     b.disabled = P.busy || cd > 0;
     // butonul rotund: pauză (⏸) cât lucrezi, ▶ în pauză / fără pontări; în cooldown arată numărătoarea inversă în locul etichetei
@@ -155,19 +175,16 @@
     if (r("toggleI").dataset.k !== (toPause ? "p" : "w")) { r("toggleI").innerHTML = ico; r("toggleI").dataset.k = toPause ? "p" : "w"; }
     const rl = cd > 0 ? `${Math.floor(cd / 60)}:${String(cd % 60).padStart(2, "0")}` : P.t(toPause ? "today.shortPause" : "today.shortWork");   // decis: un cuvânt („Ia pauză” se citea „la pauză”)
     if (r("toggleM").textContent !== rl) r("toggleM").textContent = rl;
-    // la hover, aceeași acțiune (iconiță + cuvânt) acoperă tot cardul (today.css .sc-hov)
-    if (r("hovI").dataset.k !== r("toggleI").dataset.k) { r("hovI").innerHTML = ico; r("hovI").dataset.k = r("toggleI").dataset.k; }
-    const hm = P.t(toPause ? "today.shortPause" : "today.shortWork"); if (r("hovM").textContent !== hm) r("hovM").textContent = hm;
     b.classList.toggle("cd", cd > 0);
     sc.classList.toggle("can", !b.disabled);
     const full = !s.configured ? P.t("today.setup") : s.next_label;
     if (b.getAttribute("aria-label") !== full) b.setAttribute("aria-label", full);
-    // a doua linie a butonului: doar în pauză, cât a mai rămas din pauza obligatorie
+    // a treia linie din cerc: doar în pauză, mm:ss din pauza obligatorie (roșu când e depășită); fraza întreagă în tooltip
     const mmss = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
-    let sub = "";
-    if (s.configured && st === "REST") { const left = s.break_s - s.rested_s; sub = left > 0 ? P.t("today.breakLeft", { t: mmss(left) }) : P.t("today.breakOver", { t: mmss(-left) }); }
-    if (r("toggleS").textContent !== sub) r("toggleS").textContent = sub;
-    const bt = cd > 0 ? P.t("today.cdTitle") : full;
+    let sub = "", subTip = "", subNeg = false;
+    if (s.configured && st === "REST") { const left = s.break_s - s.rested_s; subNeg = left <= 0; sub = mmss(Math.abs(left)); subTip = left > 0 ? P.t("today.breakLeft", { t: sub }) : P.t("today.breakOver", { t: sub }); }
+    const rs = r("toggleS"); if (rs.textContent !== sub) rs.textContent = sub; rs.classList.toggle("neg", subNeg);
+    const bt = cd > 0 ? P.t("today.cdTitle") : (subTip || full);
     if (b.title !== bt) b.title = bt;
     b.classList.toggle("toREST", st === "WORK"); b.classList.toggle("toWORK", st === "REST"); b.classList.toggle("alt", !s.configured);
   }
@@ -190,6 +207,6 @@
       if (fresh) P.enter(root.querySelectorAll(".clock, .sclock, .tright .row, .tfoot"));
     },
     unmount() {},
-    reset() { built = false; if (el) el.innerHTML = ""; paint.live = undefined; },      // schimbarea limbii: se reconstruiește la următorul mount
+    reset() { built = false; if (el) el.innerHTML = ""; paint.live = undefined; paint.tmFit = paint.lbFit = false; },      // schimbarea limbii: se reconstruiește la următorul mount
   });
 })();

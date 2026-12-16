@@ -1,0 +1,22 @@
+/* Fierarul de lângă cronometru (smith.js): paleta + animațiile. Lucru → .fw, pauză → .fr, fără pontare → .fs. SVG-ul e oglindit (privește spre mijloc). */
+.smith { flex: none; width: 112px; height: 83px; position: relative; pointer-events: none;
+  --skin:#f1c08f;--skin2:#d9a273;--fshirt:#d8cfbf;--fshirt2:#b9b0a0;--apron:#8a5530;--apron2:#6e4024;--fpants:#3d3a44;--fpants2:#4a4652;--fboot:#3a2a20;
+  --band:#c84b3c;--band2:#a23a2e;--beard:#5b3b27;--iron:#5d6472;--iron2:#474d58;--iron3:#7b8390;--hot:#ff8a3d;--hot2:#9b4a2a;--wood:#9a6b3f;--steel2:#aab3c0;
+  --flask:#6f8fb8;--flask2:#4b6a92;--crate2:#6e4527; }
+.sclock .smith { max-width: 100%; }
+.smith svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: none; transform: scaleX(-1); }
+.sclock[data-st="WORK"] .smith .fw, .sclock[data-st="REST"] .smith .fr, .sclock[data-st="none"] .smith .fs { display: block; }
+@media (max-width: 800px) { .smith { width: 80px; height: 59px; } }
+.smith .f-swing { transform-box: view-box; transform-origin: 50px 43px; animation: fswing 1.3s cubic-bezier(.45,0,.25,1) infinite; }
+@keyframes fswing { 0% { transform: rotate(-42deg); } 32% { transform: rotate(-58deg); } 50% { transform: rotate(0); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 56% { transform: rotate(-5deg); } 100% { transform: rotate(-42deg); } }
+.smith .f-body { transform-box: view-box; transform-origin: 46px 90px; animation: flean 1.3s cubic-bezier(.45,0,.25,1) infinite; }
+@keyframes flean { 0% { transform: rotate(-2deg); } 32% { transform: rotate(-4deg) translateY(-1px); } 50%,56% { transform: rotate(3deg); } 100% { transform: rotate(-2deg); } }
+.smith .f-sp { opacity: 0; animation: fsp 1.3s ease-out infinite; }
+@keyframes fsp { 0%,49% { opacity: 0; transform: none; } 51% { opacity: 1; } 78% { opacity: 0; transform: translate(var(--dx), var(--dy)); } 100% { opacity: 0; } }
+.smith .f-hot { animation: fhot 1.3s ease-in-out infinite; } @keyframes fhot { 0%,100% { fill: #ff7a2e; } 50% { fill: #ffc46a; } }
+.smith .f-drink { transform-box: view-box; transform-origin: 52px 44px; animation: fdrink 5s ease-in-out infinite; }
+@keyframes fdrink { 0%,16% { transform: rotate(112deg); } 32% { transform: rotate(0); } 40% { transform: rotate(-5deg); } 64% { transform: rotate(-7deg); } 72% { transform: rotate(0); } 88%,100% { transform: rotate(112deg); } }
+/* respirat + clipit (keyframes mbreath / mblink din miner.css); în starea „nepontat” (.fs) doar acestea */
+.smith .m-breath { transform-box: view-box; transform-origin: 47px 66px; animation: mbreath 3.2s ease-in-out infinite; }
+.smith .m-blink { transform-box: fill-box; transform-origin: center; animation: mblink 4.2s infinite; }
+@media (prefers-reduced-motion: reduce) { .smith * { animation: none !important; } }
