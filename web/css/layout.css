@@ -143,7 +143,11 @@ textarea.in-t { width: 100%; height: auto; min-height: 84px; padding: var(--sp-2
             display: inline-grid; place-items: center; transition: color .2s, border-color .2s, background .2s, transform .15s var(--ease); }
 .help-btn:hover, .help-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); } .help-btn:active { transform: scale(.94); }
 /* Setări: cerc cu roată dințată lângă „?”; roata se învârte puțin la hover, iar când ești în Setări e albastră */
-.gear-btn .ic { width: 18px; height: 18px; stroke-width: 1.6; transform-origin: 50% 50%; transition: transform .7s cubic-bezier(.3,.7,.2,1); } .gear-btn:hover .ic { transform: rotate(45deg); }   /* exact un dinte (8 dinți), fără depășire: roata nu „sare” la final */
+.gear-btn .ic { width: 18px; height: 18px; stroke-width: 1.6; overflow: visible; }
+/* rotirea se face ÎN desen, în jurul centrului exact al cutiei lui (50% 50% din view-box), pe strat propriu: axa rămâne fixă și la scalare 125–150 %
+   (înainte se rotea tot svg-ul, iar centrul pica între pixeli și roata părea că „sare”). Un dinte = 45°, fără depășire. */
+.gear-btn .ic use { transform-box: view-box; transform-origin: 50% 50%; will-change: transform; transition: transform .8s cubic-bezier(.25,.6,.3,1); }
+.gear-btn:hover .ic use { transform: rotate(45deg); }
 .gear-btn.on { color: var(--accent); } .gear-btn + .help-btn { margin-left: 8px; }
 
 /* versiune nouă disponibilă (P.updBadge): bulină pe roata dințată și pe „Aplicație” din meniul Setărilor */
