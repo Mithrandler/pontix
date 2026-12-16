@@ -35,7 +35,7 @@
             <div class="miner">${P.MINER ? P.MINER.work + P.MINER.rest : ""}</div><i class="sc-sep" aria-hidden="true"></i>
             <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div><i class="sc-sep" aria-hidden="true"></i>
             <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
-            <div class="sc-hov" aria-hidden="true"><div class="hv"><span class="ri" data-r="hovI"></span><span data-r="hovM"></span></div></div>
+            <div class="sc-hov" aria-hidden="true" data-clip-ok><div class="hv"><span class="ri" data-r="hovI"></span><span data-r="hovM"></span></div></div>
           </div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
       </div>`;

@@ -15,8 +15,8 @@ param(
   [string]$Click = "",     # selector CSS apăsat după încărcare (ex. ".abt-l [data-a=lic]" = fereastra cu licența)
   [switch]$Check           # nu face captură: verifică dacă vreun element derulează / își taie conținutul pe verticală
 )
-# -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 704,500
-# (zona utilă a ferestrei minime 720×540 din app.py, fără bara de titlu) și la 984,660 (fereastra implicită 1000×700).
+# -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 804,560
+# (zona utilă a ferestrei minime 820×600 din app.py, fără bara de titlu) și la 984,660 (fereastra implicită 1000×700).
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $mockDir = Join-Path $PSScriptRoot "mock"; New-Item -ItemType Directory $mockDir -Force | Out-Null
@@ -63,7 +63,33 @@ window.addEventListener('load', ()=>{ setTimeout(()=>{
     const cs = getComputedStyle(e);
     if (e.scrollHeight > e.clientHeight + 2 && cs.overflowY !== 'visible') bad.push(name(e) + ' ' + e.scrollHeight + '>' + e.clientHeight);
   }
+  // pe orizontală: conținut mai lat decât cutia (scroll / ellipsis); data-wide-ok = cutia are voie (ex. panoul zilei ascuns în afara ei)
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.closest('[hidden], .setup, #tip, .toast, svg, [data-scroll-ok], [data-clip-ok]') || /^(TEXTAREA|INPUT|SELECT)$/.test(e.tagName) || e.offsetParent === null) continue;
+    const cs = getComputedStyle(e);
+    if (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible' && e.clientWidth > 0 && !e.hasAttribute('data-wide-ok')) bad.push('lat: ' + name(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+  }
+  // text tăiat de un strămoș cu overflow ascuns, sau ieșit din fereastră
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), rg = document.createRange();
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const txt = n.nodeValue.trim(), pe = n.parentElement;
+    if (!txt || !pe || pe.offsetParent === null || pe.closest('[hidden], .setup, #tip, .toast, svg, script, style, pre, [data-scroll-ok], [data-clip-ok]')) continue;
+    const ps = getComputedStyle(pe); if (ps.visibility === 'hidden' || +ps.opacity === 0) continue;
+    rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const lbl = '"' + txt.slice(0, 24) + '" in ' + name(pe);
+    if (r.right > innerWidth + 1 || r.left < -1) { bad.push('afara: ' + lbl); continue; }
+    for (let a = pe; a && a !== document.body; a = a.parentElement) {
+      const as = getComputedStyle(a); if (as.overflowX === 'visible' && as.overflowY === 'visible') continue;
+      if (a.closest('[data-scroll-ok]')) break;
+      const b = a.getBoundingClientRect();
+      if (r.right > b.right + 1.5 || r.left < b.left - 1.5 || r.bottom > b.bottom + 1.5 || r.top < b.top - 1.5) { bad.push('taiat: ' + lbl + ' de ' + name(a)); break; }
+    }
+  }
+  // panoul zilei peste jumătate de calendar în fereastra îngustă (decis 16.12: sub 1000 px ocupă toată zona, cu „Înapoi”)
+  const det = document.querySelector('.detail.open');
+  if (det && !det.closest('.is-day') && innerWidth < 1000 && det.offsetWidth < det.parentElement.clientWidth * 0.95) bad.push('panou-zi peste calendar: ' + det.offsetWidth + ' din ' + det.parentElement.clientWidth);
   if (document.documentElement.scrollHeight > innerHeight + 2) bad.push('document ' + document.documentElement.scrollHeight + '>' + innerHeight);
+  const uniq = [...new Set(bad)]; bad.length = 0; bad.push(...uniq.slice(0, 30));
   if (bad.length) bad.push('(viewport ' + innerWidth + 'x' + innerHeight + ')');
   const p = document.createElement('pre'); p.id = '__ovf'; p.textContent = bad.length ? bad.join('\n') : 'OK'; document.body.appendChild(p);
 }, 2500); });

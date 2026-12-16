@@ -93,8 +93,10 @@
 .detail .in { width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .is-day .detail { position: static; flex: none; width: 320px; transform: none; opacity: 1; pointer-events: auto; box-shadow: none; background: var(--surface-2); }
 /* pontările ca intervale („08:24–14:31 lucru 6:07”); dacă sunt foarte multe, DOAR lista are scroll (excepție aprobată) */
-.detail .in > * { flex: none; }
-.detail .in > .cal-ivl { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+.dcol { display: contents; }                       /* ferestre late: o singură coloană; ferestre înguste: vezi mai jos (2 coloane) */
+.detail .dh .back { display: none; }
+.detail .in > *, .detail .dcol > * { flex: none; }
+.detail .in .cal-ivl { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
 .cal-ivr { display: grid; grid-template-columns: 10px auto 1fr auto 22px; gap: 8px; align-items: center; min-height: 28px; padding: 0 2px 0 8px;
            border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
 .is-day .cal-ivr { background: var(--surface); }
@@ -124,7 +126,7 @@
 .kv small { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); } .kv b { font-size: 16px; }
 .cal-note-in { flex: 1; min-width: 0; width: auto; }
 /* rezumat read-only sub data: tip + motiv, apoi nota completă pe mai multe rânduri (se taie pe rânduri doar dacă nu mai încape) */
-.detail .in > .cal-sum { flex: none; overflow: hidden; display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: var(--r); background: var(--surface-2); font-size: 13px; line-height: 1.35; }
+.detail .in .cal-sum { flex: none; overflow: hidden; display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: var(--r); background: var(--surface-2); font-size: 13px; line-height: 1.35; }
 .is-day .cal-sum { background: var(--surface); }
 .cal-sum-t { font-weight: 600; overflow-wrap: anywhere; flex: none; }
 .cal-sum-n { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; user-select: text; }
@@ -200,3 +202,48 @@
 @container (max-width: 104px) { .cal-mo .hc span { display: none; } .cal-mo .mh b { display: none; } }
 /* ⟲ = serverul s-a resetat în ziua asta (lucrat 0:00 de 2 ori); orele sunt cele din Pontix */
 .cell .sr { position: absolute; right: 4px; top: 4px; font-size: 12px; line-height: 1; color: var(--orange); }
+
+/* ---------- bara de sus: etichete scurte + total care încape mereu (fitBar în calendar.js) ---------- */
+#v-calendar .seg .ls { display: none; }
+#v-calendar .toolbar.seg-s .seg .lf { display: none; } #v-calendar .toolbar.seg-s .seg .ls { display: inline; }
+#v-calendar .toolbar.bal-s .tb-bal .l { display: none; } #v-calendar .toolbar.bal-s .tb-bal .s { display: inline; }
+#v-calendar .toolbar.bal-t .tb-bal .sl { display: none; } #v-calendar .toolbar.bal-t .tb-bal b { margin-left: 0; }
+
+/* ---------- etichete lungi în celule (sărbătoare cu nume, eveniment familial): citite întregi, pe 2 rânduri, fără „…” ---------- */
+.cell .tag.lg { box-sizing: border-box; white-space: normal; text-align: center; line-height: 12px; padding: 2px 6px; border-radius: 9px; text-overflow: clip; }
+@container (max-width: 150px) {
+  .cell .tag.lg { position: static; max-width: 100%; overflow: visible; }
+  .cell .tag.lg .full { display: inline; } .cell .tag.lg .short { display: none; }
+}
+.cell .w:empty { display: none; }
+
+/* ---------- panoul zilei pe ferestre înguste (< 1000 px): acoperă tot calendarul, cu „← Înapoi”, pe 2 coloane ---------- */
+@media (max-width: 999px) {
+  .cal-wrap:not(.is-day) .detail { left: 0; width: auto; }
+  .cal-wrap:not(.is-day) .detail .dh .back { display: inline-flex; }
+  .cal-wrap:not(.is-day) .detail [data-r="closeD"] { display: none; }
+  .cal-wrap:not(.is-day) .dh { justify-content: flex-start; align-items: center; gap: 12px; grid-column: 1 / -1; }
+  .cal-wrap:not(.is-day) .detail .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px 16px; }
+  .cal-wrap:not(.is-day) .detail .dcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+}
+/* vederea Zi pe ferestre mici: axa sus pe toată lățimea, panoul dedesubt pe 2 coloane
+   (stânga: tip + pontări; dreapta: adăugare + notă; cele 4 valori sunt deja în rândul de sus) */
+@media (max-width: 940px), (max-height: 620px) {
+  .cal-wrap.is-day { flex-direction: column; gap: 10px; }
+  .is-day .cal-main { flex: none; gap: 8px; }
+  .is-day .cal-stats > div { padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .is-day .cal-stats small { white-space: nowrap; } .is-day .cal-stats b { font-size: var(--fs); }
+  .is-day .cal-sum-n { -webkit-line-clamp: 2; }
+  .is-day .cal-dax { padding: 0; gap: 2px; }
+  .is-day .cal-track.big { height: 44px; } .is-day .cal-track.big .cal-b { top: 8px; bottom: 8px; }
+  .is-day .detail { width: auto; flex: 1 1 0; min-height: 0; }
+  .is-day .detail .dh { display: none; }
+  .is-day .detail .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px 16px; padding: 10px 12px; }
+  .is-day .detail .dcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+}
+@media (max-width: 999px) {
+  .cal-wrap:not(.is-day) .detail .dcol .cal-ivl { flex: 1 1 auto; min-height: 122px; }       /* cel puțin 4 rânduri de pontări vizibile */
+}
+@media (max-width: 940px), (max-height: 620px) {
+  .is-day .detail .dcol .cal-ivl { flex: 1 1 auto; min-height: 122px; }
+}

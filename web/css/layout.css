@@ -139,11 +139,11 @@ textarea.in-t { width: 100%; height: auto; min-height: 84px; padding: var(--sp-2
 .kv small svg, .cal-stats small svg { width: 14px; height: 14px; color: var(--accent); stroke-width: 1.8; }
 
 /* butonul „?” (Ajutor) din bara de sus */
-.help-btn { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted); font-weight: 700; margin-left: 10px;
+.help-btn { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted); font-weight: 700; margin-left: 10px; padding: 0;   /* fără padding-ul implicit al <button> (1px 6px): îl descentra pe roată cu ~1px la dreapta */
             display: inline-grid; place-items: center; transition: color .2s, border-color .2s, background .2s, transform .15s var(--ease); }
 .help-btn:hover, .help-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); } .help-btn:active { transform: scale(.94); }
 /* Setări: cerc cu roată dințată lângă „?”; roata se învârte puțin la hover, iar când ești în Setări e albastră */
-.gear-btn .ic { width: 18px; height: 18px; stroke-width: 1.6; overflow: visible; }
+.gear-btn .ic { width: 18px; height: 18px; stroke-width: 1.6; overflow: visible; display: block; }
 /* rotirea se face ÎN desen, în jurul centrului exact al cutiei lui (50% 50% din view-box), pe strat propriu: axa rămâne fixă și la scalare 125–150 %
    (înainte se rotea tot svg-ul, iar centrul pica între pixeli și roata părea că „sare”). Un dinte = 45°, fără depășire. */
 .gear-btn .ic use { transform-box: view-box; transform-origin: 50% 50%; will-change: transform; transition: transform .8s cubic-bezier(.25,.6,.3,1); }

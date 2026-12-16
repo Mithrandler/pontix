@@ -350,7 +350,7 @@ class Ui:
         self.hotkey: "hotkey.GlobalHotkey | None" = None
         self.window = webview.create_window(
             self._win_title(), url=str(INDEX), js_api=Api(self),
-            width=1000, height=700, min_size=(720, 540), background_color="#f4f5f7",
+            width=1000, height=700, min_size=(820, 600), background_color="#f4f5f7",
             hidden=START_HIDDEN)
         self.window.events.closing += self._on_closing
         # Popup-ul se creează O SINGURĂ DATĂ, ascuns, și apoi doar se arată/ascunde.

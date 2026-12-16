@@ -28,12 +28,15 @@
   function build(root) {
     el = root;
     root.innerHTML = `<div class="toolbar"><div data-r="seg"></div><div class="tb-bal" data-r="bal"></div><div data-r="per"></div></div>
-      <div class="panel cal-wrap" data-r="wrap">
+      <div class="panel cal-wrap" data-r="wrap" data-wide-ok>
         <div class="cal-main" data-r="main"></div>
         <aside class="detail" data-r="detail"><div class="in" data-r="detailIn"></div></aside>
       </div>`;
     seg = P.ui.seg(VIEWS.map(id => ({ id, label: P.t("cal." + id) })), view, id => P.nav("calendar/" + id));
+    // fiecare buton are eticheta întreagă și una scurtă (Săpt.); bara alege singură varianta care încape (fitBar)
+    seg.el.querySelectorAll("button").forEach(b => { b.innerHTML = `<span class="lf">${esc(P.t("cal." + b.dataset.id))}</span><span class="ls">${esc(P.t("cal." + b.dataset.id + ".s"))}</span>`; });
     q("seg").replaceWith(seg.el);
+    window.addEventListener("resize", () => requestAnimationFrame(fitBar));
     per = P.ui.period(shift, goToday);
     q("per").replaceWith(per.el);
     built = true;
@@ -65,7 +68,7 @@
     const my = ++seq;
     if (view === "an") {                                    // An: 12 mini-calendare, fără panoul zilei
       q("wrap").className = "panel cal-wrap is-year"; closeDay();
-      per.setTitle(title(), false);
+      per.setTitle(title(), false); fitBar();
       try { const Y = await P.api().year(P.period.y); if (my !== seq || !mounted) return; renderYear(Y, q("main")); }
       catch (e) { q("main").innerHTML = `<div class="empty">${P.t("cal.yearFail")}</div>`; }
       return;
@@ -85,7 +88,16 @@
   }
 
   /* totalul de recuperat (ca pe ecranul Azi: până ieri, zilele încheiate) — pe mijlocul barei */
-  function paintBal() { if (built) P.paintBal(q("bal")); }
+  function paintBal() { if (built) { P.paintBal(q("bal")); fitBar(); } }
+  /* bara încape întotdeauna: dacă totalul nu încape întreg, se scurtează pe rând butoanele de vedere (Săpt.),
+     apoi totalul („De recuperat −5:40”), apoi doar cifra („−5:40”) */
+  function fitBar() {
+    if (!built || !mounted) return;
+    const bal = q("bal"), tb = el.querySelector(".toolbar"), steps = ["seg-s", "bal-s", "bal-t"];
+    tb.classList.remove(...steps);
+    if (!bal.clientWidth) return;
+    for (const c of steps) { if (bal.scrollWidth <= bal.clientWidth + 0.5) break; tb.classList.add(c); }
+  }
   P.on("state", () => { if (mounted) paintBal(); });
 
   /* ---------- lună ---------- */
@@ -99,7 +111,7 @@
       b.className = ["cell", d.kind === "weekend" ? "weekend" : "", d.kind === "prior" ? "prior" : "", d.future ? "future" : "", d.today ? "istoday" : "",
                      d.iso === P.sel ? "sel" : ""].join(" ");
       b.style.setProperty("--i", animate ? i : 0); if (!animate) b.style.animation = "none";
-      const mk = (c, full, short) => `<span class="tag ${c}"><span class="full">${full}</span><span class="short">${short}</span></span>`;
+      const mk = (c, full, short) => `<span class="tag ${c}${c === "holiday" || c === "legal" ? " lg" : ""}"><span class="full">${full}</span><span class="short">${short}</span></span>`;
       let tag = "";
       if (d.missing) tag = mk("missing", P.t("cal.missing"), P.t("cal.missing.s"));
       else if (d.kind === "weekend") tag = d.has ? mk("weekend", P.t("cal.weekend"), P.t("cal.weekend.s")) : "";
@@ -300,18 +312,20 @@
     const summary = `<div class="cal-sum" data-r="sum"><div class="cal-sum-t">${esc(sumHead)}</div>` +
       (savedNote && !noteIsReason ? `<div class="cal-sum-n" data-r="sumN" data-scroll-ok>${esc(savedNote)}</div>` : "") + `</div>`;
     q("detailIn").innerHTML =
-      `<div class="dh"><div><h3>${dlong(iso)}</h3></div>` +
-      `<button class="x" data-r="closeD" title="${esc(P.t("ui.close"))}">✕</button></div>` + summary +
+      `<div class="dh"><button class="btn alt back" data-r="backD">← ${P.t("ui.back")}</button><div><h3>${dlong(iso)}</h3></div>` +
+      `<button class="x" data-r="closeD" title="${esc(P.t("ui.close"))}">✕</button></div>` +
+      // două coloane (stânga: tip + valori + pontări; dreapta: adăugare + notă); pe ferestre late sunt „display: contents” = o singură coloană
+      `<div class="dcol l">` + summary +
       (locked ? `<div class="locknote">${P.ICON("lock")}${P.t("cal.lockedNote")}</div>` : "") +
       `<div class="seg cal-off" data-r="offSeg">${offBtns}</div>` + reasonRow +      // tipul zilei, primul sub titlu
       `<div class="kv"><div><small>${P.ICON("check")}${P.t("cal.stat.worked")}</small><b class="num" ${xt(c.worked_s)}>${d.worked}</b></div><div><small>${P.ICON("flag")}${P.t("cal.stat.target")}</small><b class="num" ${xt(c.target_s)}>${d.target}</b></div>` +
       `<div><small>${P.ICON("cup")}${P.t("cal.stat.rest")}</small><b class="num" ${xt(c.rested_s)}>${d.rested}</b></div><div><small>${P.ICON("refresh")}${P.t("cal.stat.diff")}</small><b class="num ${cls(c.neg)}" ${xt(c.diff_s, true)}>${c.diff || "–"}</b></div></div>` +
-      `<div class="cal-ivl" data-r="evs" data-scroll-ok>${evs}</div>` +
+      `<div class="cal-ivl" data-r="evs" data-scroll-ok>${evs}</div></div><div class="dcol r">` +
       `<div class="cal-frow"${hideAdd}><input class="in-t num" data-r="newT" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="08:00" ${dis}>` +
       `<div class="seg" data-r="newK"><button data-k="WORK" class="on" ${dis}>${P.t("seg.work")}</button><button data-k="REST" ${dis}>${P.t("seg.rest")}</button></div>` +
       `<button class="btn" data-r="addE" ${dis}>${P.t("cal.add")}</button></div>` +
       `<div class="cal-frow"><input class="in-t cal-note-in" data-r="noteT" type="text" maxlength="500" placeholder="${esc(legal ? P.t("cal.ph.reason") : P.t("cal.ph.note"))}" value="${esc(noteVal)}" ${showNote ? "" : 'style="display:none"'} ${dis}>` +
-      `<button class="btn alt" data-r="saveN" ${dis}>${P.t("cal.save")}</button></div><div class="msg" data-r="dmsg" hidden></div>`;
+      `<button class="btn alt" data-r="saveN" ${dis}>${P.t("cal.save")}</button></div><div class="msg" data-r="dmsg" hidden></div></div>`;
     q("detail").classList.add("open");
     // dacă nota nu încape în spațiul rămas (fereastră mică), se taie pe rânduri; textul întreg rămâne în tooltip
     requestAnimationFrame(() => { const n = q("sumN"); if (n && n.scrollHeight > n.clientHeight + 1) n.dataset.tip = savedNote; });
@@ -319,7 +333,7 @@
     const lst = q("evs"), fade = () => { lst.classList.toggle("more", lst.scrollHeight > lst.clientHeight + 1);
       lst.classList.toggle("end", lst.scrollTop + lst.clientHeight >= lst.scrollHeight - 1); };
     lst.onscroll = fade; requestAnimationFrame(fade);
-    q("closeD").onclick = () => { draft = null; P.sel = null; closeDay(); el.querySelectorAll(".cell.sel,.cal-row.sel").forEach(x => x.classList.remove("sel")); };
+    q("closeD").onclick = q("backD").onclick = () => { draft = null; P.sel = null; closeDay(); el.querySelectorAll(".cell.sel,.cal-row.sel").forEach(x => x.classList.remove("sel")); };
     const msg = (t, ok) => { const e = q("dmsg"); e.hidden = false; e.textContent = t; e.className = "msg " + (ok ? "pos" : "neg"); };
     const fail = r => msg((r && r.error) || P.t("cal.err.fail"));
     const refresh = async () => { P.changed(); await P.poll(); };
