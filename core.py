@@ -283,12 +283,13 @@ def summarize_day(store: Store, d: date, now: datetime) -> DaySummary:
         else:
             rested += end - t  # azi, pauză în curs
             open_rest = end - t
-    # Ca la HR: prezența (primul → ultimul eveniment) minus pauza fixă. Pauzele reale nu contează
-    # la recuperare; pauza în curs (azi) se creditează doar până la pauza fixă, ca să nu crească după plecare.
+    # Ca la HR (confirmat 16.12.2026: HR 4:00 de recuperat = calculul de mai jos, la 4 min): prezența (primul → ultimul
+    # eveniment) minus pauza REALĂ, dar minim pauza obligatorie. Adică: pauza sub 30 min se scade tot ca 30 min,
+    # pauza peste 30 min se scade întreagă. Echivalent: timpul pe WORK − partea neluată din pauza obligatorie.
     target = store.target_for(d) if store.is_workday(d) else timedelta()
     brk = store.break_td if target > timedelta() else timedelta()      # zi fără țintă (weekend / sărbătoare / concediu): nimic nu se scade
-    open_credit = min(open_rest, max(timedelta(), brk - rest_between))
-    net = work + rest_between + open_credit - brk if evs else timedelta()
+    total_rest = rest_between + open_rest
+    net = work + total_rest - max(brk, total_rest) if evs else timedelta()
     if d == now.date():
         # azi: pauza neluată încă nu se scade (ziua nu e încheiată; ar arăta cu 30 min mai puțin decât ai lucrat)
         net += max(timedelta(), brk - rested)

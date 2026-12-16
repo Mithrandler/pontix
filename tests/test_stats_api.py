@@ -17,7 +17,7 @@ def make(tmp_path):
         c.add_event(f"2026-11-25T{t}", k)
     for t, k in [("08:25:59", WORK), ("10:32:51", REST), ("10:34:56", WORK)]:
         c.add_event(f"2026-11-26T{t}", k)
-    c.set_prior("2026-11", "2026-11-24", 130 * 60 + 22 + 32 / 60)   # 138:00 − 7:37:28 (regula HR)
+    c.set_prior("2026-11", "2026-11-24", 130 * 60 + 33 + 23 / 60)   # 138:00 − 7:26:37 (pauza reală > 30 min)
     return c
 
 

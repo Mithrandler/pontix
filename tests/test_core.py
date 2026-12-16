@@ -39,9 +39,9 @@ def test_long_break_is_minus(tmp_path):
     d = date(2026, 11, 24)
     for h, m, k in [(8, 0, WORK), (12, 0, REST), (13, 0, WORK), (16, 30, REST)]:
         s.add_event(dt(d, h, m), k)
-    # regula HR (prezență − 30 min fix): pauza lungă nu mai scade din recuperare
+    # regula HR (confirmată 16.12): prezență − pauza reală, minim 30 min → pauza de 1 h scade 30 min în plus
     nxt = dt(date(2026, 11, 25), 7)
-    assert summarize_day(s, d, nxt).diff == timedelta()
+    assert summarize_day(s, d, nxt).diff == -timedelta(minutes=30)
     assert summarize_day(s, d, nxt).rested == timedelta(hours=1)
 
 

@@ -168,7 +168,7 @@ def test_month_has_chart_data(tmp_path):
     assert d["rested_s"] == 3600 and m["break_s"] == 1800
     over = [s for s in d["segments"] if s["over"]]
     assert len(over) == 1 and over[0]["e"] - over[0]["s"] == 1800
-    assert d["diff_s"] == 0          # pauza lungă nu mai scade (prezență − 30 min fix)
+    assert d["diff_s"] == -1800      # pauza de 1 h: se scade întreagă (minim 30 min) → −0:30
     # totalul cumulat de pe ultima zi numărată = balance()
     last = [x for x in m["days"] if x["cum_s"] is not None][-1]
     now = datetime(2026, 11, 26, 9, 0)
@@ -366,15 +366,15 @@ def test_prior_hours_138_of_144(tmp_path):
     assert c.fill_prior_even(2026, 10)["ok"]
     assert c.prior_suggest("2026-11", "2026-11-24")["target_min"] == 17 * 8 * 60
     # 138:00:00 − 7:26:37 (ziua de 25 din aplicație) = 130:33:23; ținta din calendar: 136:00
-    assert c.set_prior("2026-11", "2026-11-24", 130 * 60 + 22 + 32 / 60)["ok"]   # 138:00 − 7:37:28 (regula HR)
+    assert c.set_prior("2026-11", "2026-11-24", 130 * 60 + 33 + 23 / 60)["ok"]   # 138:00 − 7:26:37 (pauza 40:51 > 30 min → se scade întreagă)
     assert c.state()["total_prev"] == "-6:00" and c.state()["total_prev_min"] == -360
     m = c.month(2026, 11)
-    assert m["prior"]["until_label"] == "24.11" and m["prior"]["worked"] == "130:22" and m["prior"]["target"] == "136:00"
+    assert m["prior"]["until_label"] == "24.11" and m["prior"]["worked"] == "130:33" and m["prior"]["target"] == "136:00"
     assert m["worked"] == "138:00" and m["target"] == "144:00"       # 138 din 144 până pe 25; ziua de azi (neterminată) nu intră
     nov24 = next(d for d in m["days"] if d["iso"] == "2026-11-24")
     assert nov24["kind"] == "prior" and not nov24["missing"] and nov24["diff"] == ""
     y = c.year(2026)
-    assert y["prior"][5]["diff_s"] == 0 and y["prior"][11]["diff_min"] == -337          # −5:37:28 pe zilele 2–24
+    assert y["prior"][5]["diff_s"] == 0 and y["prior"][11]["diff_min"] in (-326, -327)  # −5:26:37 pe zilele 2–24
     oct_ = c.month(2026, 10)
     assert oct_["worked"] == oct_["target"] and oct_["final_min"] == 0
     assert c.month(2026, 12)["carried_min"] == c.month(2026, 11)["final_min"]
@@ -447,8 +447,8 @@ def test_mark_idle_as_rest(tmp_path):
     assert [(t.hour, t.minute, k) for t, k in c.store.events] == [
         (8, 0, WORK), (10, 0, REST), (10, 40, WORK)]
     st = c.state()
-    # regula HR: pauza (și idle marcat ca pauză) nu scade din prezență; doar 30 min fix
-    assert st["worked_s"] == 4 * 3600 - 30 * 60 and st["rested_s"] == 40 * 60
+    # regula HR: pauza reală (și idle marcat ca pauză) se scade, minim 30 min → 40 min scad 40 min
+    assert st["worked_s"] == 4 * 3600 - 40 * 60 and st["rested_s"] == 40 * 60
     assert before["worked"] == "4:00"     # azi, înainte de pauză: pauza neluată încă nu se scade
     assert not c.mark_idle_as_rest(datetime(2026, 11, 25, 11), datetime(2026, 11, 25, 11))["ok"]
     c.lock_month(2026, 11)
