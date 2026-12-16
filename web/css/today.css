@@ -3,9 +3,11 @@
 
 /* două tile-uri egale (ceas+cronometru | cifre), aceeași distanță între ele, față de margini și față de butonul de jos (--g) */
 #v-home { --g: 20px; }
-.td-grid { width: 100%; max-width: 980px; margin: 0 auto; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g); align-items: stretch; padding: 0 var(--g) var(--g); }
-@media (min-width: 600px) { .td-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.tleft { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--g); min-height: 0; }   /* fără cadru: ceasul pornește sus, cronometrul se termină jos, la nivelul tile-ului din dreapta */
+/* decis (16.12): simetrie totală, grilă 2×2 — sus: ceas | rânduri (aceeași înălțime), jos: cronometru | Faci 8 ore / Poți pleca (același rând) */
+.td-grid { width: 100%; max-width: 980px; margin: 0 auto; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g); align-items: stretch; padding: var(--g); padding-top: 4px; }
+@media (min-width: 600px) { .td-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } }
+.tclock, .tright { min-height: 0; min-width: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
+.tclock { display: flex; padding: 14px; }
 /* card unic: stare + cronometru (centrate în stânga) + buton rotund de comutare (dreapta); culoarea urmează starea (verde lucru · chihlimbar pauză · gri) */
 .sclock { width: 100%; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; position: relative;
           border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface-2); --face: #dfe3ec; --lab: var(--muted); --btn: var(--accent-solid); }
@@ -37,7 +39,7 @@
 .rbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .rbtn:disabled { opacity: .5; cursor: progress; }
 .rbtn.alt { color: var(--on-accent); }
-.tright { display: flex; flex-direction: column; justify-content: space-evenly; margin: 0; text-align: left; padding: 4px 6px; border: 0; background: none; box-shadow: none; }   /* transparent: rămân doar rândurile și liniile dintre ele */
+.tright { display: flex; flex-direction: column; justify-content: space-evenly; margin: 0; text-align: left; padding: 2px 18px; }
 .tright dt { display: flex; align-items: center; gap: 14px; }
 .tright .ico { width: 38px; height: 38px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--surface-3); color: var(--accent); flex: none; }
 .tright .ico svg { width: 20px; height: 20px; }
@@ -83,30 +85,31 @@
 /* ferestre înguste (~704 px): coloana din stânga mai îngustă și iconițe puțin mai mici, ca valorile să încapă pe un rând */
 @media (max-width: 800px) {
   .td-grid { gap: 14px; padding: 0 14px 14px; } #v-home { --g: 14px; }
-  .tright { padding: 4px 12px; } .tright dt { gap: 10px; } .tfoot { margin: 0 -12px; padding-left: 12px; padding-right: 12px; } .c3 .lbl { letter-spacing: .8px; font-size: 9.5px; } .c3 .chip { font-size: 10px; padding: 2px 7px; }
+  .tright { padding: 4px 12px; } .tright dt { gap: 10px; } .c3 .lbl { letter-spacing: .8px; font-size: 9.5px; } .c3 .chip { font-size: 10px; padding: 2px 7px; }
   .tright .ico { width: 38px; height: 38px; border-radius: 11px; } .tright .ico svg { width: 20px; height: 20px; }
   .tright dd b { font-size: 24px; } .tright dt { font-size: 15px; } .tright dd small { font-size: 13px; }
   .sclock .lab { font-size: 11px; letter-spacing: 1.2px; } .sclock { gap: 6px; padding: 8px 10px 8px 6px; } .sclock .cl-t { font-size: 38px; } .rbtn { width: 64px; height: 64px; font-size: 11px; } .rbtn .ri svg { width: 22px; height: 22px; } .c3 .col.done .big { font-size: 20px; }
   .c3 { gap: 4px; } .c3 .big { font-size: 30px; } .c3 .sub { font-size: 12.5px; white-space: nowrap; } .c3 .mid svg { display: none; } .c3 .chip { font-size: 9.5px; padding: 2px 6px; }
   .tright dd b { white-space: nowrap; font-size: 24px; }
   .tright dt > span:last-child { white-space: normal; line-height: 1.25; }   /* „You need to make up” pe două rânduri, ca valoarea să încapă */
-  .tright .tfoot { margin: 0; padding: 8px 0 4px; } .tright .c3 { gap: 8px; } .tright .c3 .col { padding: 8px 9px; }
-  .tright .c3 .lbl { font-size: 10px; letter-spacing: .3px; gap: 4px; } .tright .c3 .lbl svg { width: 12px; height: 12px; }
-  .tright .c3 .sub { font-size: 11.5px; white-space: nowrap; }
+  .td-grid .c3 { gap: 8px; } .td-grid .c3 .col { padding: 8px 9px; }
+  .td-grid .c3 .lbl { font-size: 10px; letter-spacing: .3px; gap: 4px; } .td-grid .c3 .lbl svg { width: 12px; height: 12px; }
+  .td-grid .c3 .sub { font-size: 11.5px; white-space: nowrap; }
 }
 
 /* panoul de jos: „Program” + două coloane (Faci 8 ore la / Poți pleca la), cu pauza rămasă pe mijloc */
-.tfoot { border-top: 0; margin: 0; padding: 12px 6px 14px; background: none; }
+.tfoot { border-top: 0; margin: 0; padding: 0; background: none; display: flex; min-width: 0; }
+.tfoot .c3 { flex: 1; } .c3 .col { display: flex; flex-direction: column; justify-content: center; }
 .tfoot[hidden], .tright .row[hidden] { display: none; }
 .phead { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 15px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
 .phead[hidden] { display: none; } .phead b { color: var(--text); font-weight: 600; } .phead svg { width: 18px; height: 18px; color: var(--accent); }
 .c3 { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
 .c3.single { grid-template-columns: 1fr; }
-.c3 .col { text-align: left; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; }   /* plăci egale (varianta C) */
+.c3 .col { text-align: left; min-width: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: 12px 14px; }   /* plăci egale (varianta C) */
 .c3 .lbl { display: flex; align-items: center; justify-content: flex-start; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .c3 .lbl svg { width: 14px; height: 14px; color: var(--accent); }
 .c3 .big { font: 600 36px "Rajdhani", var(--font); letter-spacing: .5px; line-height: 1; margin-top: 7px; }
 .c3 .sub { font-size: 14.5px; color: var(--muted); margin-top: 5px; } .c3 .sub b { color: var(--text); font-weight: 600; }.c3 .gr .big { color: var(--green); } .c3 .am .big { color: var(--orange); }
 .c3 { align-items: stretch; } .c3 .mid { align-self: center; display: grid; place-items: center; gap: 3px; color: var(--muted); } .c3 .mid svg { width: 20px; height: 20px; }
 .c3 .chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); background: var(--orange-bg); color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange-line); white-space: nowrap; }
-@media (max-height: 640px) { .tfoot { padding: 8px 18px 10px; } .phead { margin-bottom: 6px; padding-bottom: 6px; } .c3 .big { font-size: 32px; margin-top: 4px; } .c3 .sub { margin-top: 3px; } }
+@media (max-height: 640px) { .phead { margin-bottom: 6px; padding-bottom: 6px; } .c3 .big { font-size: 32px; margin-top: 4px; } .c3 .sub { margin-top: 3px; } }

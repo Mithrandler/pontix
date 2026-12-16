@@ -40,7 +40,7 @@ var P = window.P = window.P || {};
   const ENTER_DIR = [
     [".toolbar, .st-head, .hlp-h, .sethead, .clock, .sclock", "enterDown"],
     [".side", "enterLeft"],
-    [".tright .row, .tright .tfoot, .tright, .setpane > *, .hq", "enterRight"],
+    [".tright .row, .tfoot, .tright, .setpane > *, .hq", "enterRight"],
   ];
   const enterAnim = e => (ENTER_DIR.find(([sel]) => e.matches(sel)) || [0, "pop"])[1];
   P.enter = items => {

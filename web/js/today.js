@@ -10,7 +10,7 @@
     el = root;
     root.innerHTML = `
       <div class="td-grid">
-        <div class="tleft">
+        <div class="tclock">
           <div class="clock" data-r="clock">
             <svg viewBox="0 0 200 200" aria-hidden="true">
               <circle class="ring-bg" cx="100" cy="100" r="94"/>
@@ -24,19 +24,18 @@
               <circle class="pin" cx="100" cy="100" r="4"/>
             </svg>
           </div>
+        </div>
+        <dl class="tright">
+          <div class="row" style="--i:1"><dt><span class="ico">${P.ICON("check")}</span><span>${P.t("today.worked")}</span></dt><dd><b class="num" data-r="prog">0:00 / 8:00</b><small data-r="progD"></small></dd></div>
+          <div class="row" style="--i:2"><dt><span class="ico">${P.ICON("cup")}</span><span>${P.t("today.rest")}</span></dt><dd><b class="num" data-r="rest">0:00 / 0:30</b></dd></div>
+          <div class="row" style="--i:3"><dt><span class="ico">${P.ICON("refresh")}</span><span data-r="totalLbl">…</span></dt><dd><b class="num" data-r="total">–</b><small class="num" data-r="totalD"></small></dd></div>
+          <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>${P.t("today.program")}</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
+        </dl>
           <div class="sclock" data-r="sclock">
             <div class="cl-info"><div class="lab"><i></i><span data-r="statusText">…</span><span class="ot num" data-r="ot" hidden></span></div><span class="num cl-t" data-r="worked">00:00<small>:00</small></span><div class="cl-sub" data-r="toggleS"></div></div>
             <button data-r="toggle" class="rbtn" type="button" disabled><span class="ri" data-r="toggleI"></span><span class="rl" data-r="toggleM">${P.t("today.shortWork")}</span></button>
           </div>
-        </div>
-        <dl class="tright">
-          
-          <div class="row" style="--i:1"><dt><span class="ico">${P.ICON("check")}</span><span>${P.t("today.worked")}</span></dt><dd><b class="num" data-r="prog">0:00 / 8:00</b><small data-r="progD"></small></dd></div>
-          <div class="row" style="--i:2"><dt><span class="ico">${P.ICON("cup")}</span><span>${P.t("today.rest")}</span></dt><dd><b class="num" data-r="rest">0:00 / 0:30</b></dd></div>
-          <div class="row" style="--i:3"><dt><span class="ico">${P.ICON("refresh")}</span><span data-r="totalLbl">…</span></dt><dd><b class="num" data-r="total">–</b><small class="num" data-r="totalD"></small></dd></div>
-        <div class="row prog" data-r="progRow" hidden><dt><span class="ico">${P.ICON("clock")}</span><span>${P.t("today.program")}</span></dt><dd><b class="num" data-r="progSched"></b><small class="neg" data-r="progLate"></small></dd></div>
         <div class="tfoot" data-r="leftRow" hidden><div class="c3" data-r="c3"></div></div>
-        </dl>
       </div>`;
     const r = k => root.querySelector(`[data-r="${k}"]`);
     let t = "";
