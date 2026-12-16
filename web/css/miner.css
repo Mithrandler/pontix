@@ -6,6 +6,7 @@
 .sclock[data-st="none"] .miner .mr { display: block; }
 .sclock[data-st="none"] .miner .m-sand, .sclock[data-st="none"] .miner .m-crumb { display: none; }
 .sclock[data-st="none"] .miner .m-eat, .sclock[data-st="none"] .miner .m-chew { animation: none; }
+.sclock[data-st="none"] .miner .m-chew { transform: scale(1, .4); }   /* nepontat: gura închisă (fără mestecat) */
 @media (max-width: 800px) { .miner { width: 80px; height: 59px; } }
 .miner .m-swing{transform-box:view-box;transform-origin:50px 43px;animation:mswing 1.15s cubic-bezier(.45,0,.25,1) infinite}
 @keyframes mswing{0%{transform:rotate(-34deg)}30%{transform:rotate(-46deg)}49%{transform:rotate(10deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}57%{transform:rotate(6deg)}100%{transform:rotate(-34deg)}}

@@ -163,3 +163,18 @@
 .sclock.can:hover .sc-hov .hv { opacity: 1; transform: none; }
 @media (max-width: 800px) { .sclock { --bx: 36px; } .sclock .sc-hov .hv { font-size: 20px; } .sclock .sc-hov .ri svg { width: 30px; height: 30px; } }
 @media (prefers-reduced-motion: reduce) { .sclock .sc-hov .hv { transition: opacity .2s; } }
+
+/* decis (16.12): cardul cronometrului = 3 zone EGALE (omuleț | cronometru | buton), cu 2 linii fixe între ele; fiecare element
+   centrat în zona lui. Zonele nu depind de lungimea textelor, deci nimic nu se mută la comutare. Cifrele urmează lățimea cardului. */
+.sclock { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr); justify-items: center; align-items: center;
+  gap: 0; padding: 10px 6px; container-type: inline-size; }
+.sclock .sc-sep { margin: 8px 0; justify-self: stretch; }
+.sclock .cl-info { min-width: 0; max-width: 100%; }
+.sclock .cl-t { font-size: clamp(26px, 8.8cqw, 56px); }
+.sclock .lab { font-size: clamp(10px, 2.9cqw, 13px); letter-spacing: clamp(.8px, .5cqw, 2px); }
+.sclock .cl-sub { white-space: normal; text-align: center; font-size: clamp(11px, 3cqw, 12.5px); }
+.sclock .miner { max-width: 100%; }
+.sclock .rbtn, .sclock .rbtn:hover:not(:disabled), .sclock .rbtn:active:not(:disabled) { width: auto; min-width: 0; padding: 0 4px; }
+/* la hover butonul pornește din centrul zonei din dreapta (5/6 din card) și ajunge pe mijloc */
+.sclock .sc-hov .hv { transform: translateX(33.333%) scale(.6); }
+.sclock.can:hover .sc-hov .hv { transform: none; }

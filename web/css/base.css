@@ -49,6 +49,6 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 /* Setări › Aplicație › „Chenare la plăci” oprit: plăcile rămân pe loc (aceleași spații), dar fără fundal și fără margine */
 .no-frames .tclock, .no-frames .tright, .no-frames .sclock, .no-frames .c3 .col, .no-frames .card, .no-frames .sgroup {
   background: transparent !important; border-color: transparent !important; box-shadow: none !important; transition: border-color .25s; }
-/* fără chenare: la hover apare marginea verde a plăcii */
-.no-frames .tclock:hover, .no-frames .tright:hover, .no-frames .sclock:hover, .no-frames .c3 .col:hover, .no-frames .card:hover, .no-frames .sgroup:hover {
+/* fără chenare: la hover apare marginea verde DOAR pe cardul cronometrului (butonul de comutare); celelalte plăci rămân fără (decis 16.12) */
+.no-frames .sclock.can:hover {
   border-color: var(--green-solid) !important; }
