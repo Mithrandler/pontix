@@ -46,7 +46,7 @@ var P = window.P = window.P || {};
     "today.target": "ținta", "today.h1": "{n} oră", "today.hN": "{n} ore",
     "today.reach": "Faci {tl} la", "today.reachLeave": "Faci {tl} și pleci la", "today.all": "Cele {tl}",
     "today.done": "Făcute ✓", "today.canLeave": "poți pleca", "today.leaveAt": "Poți pleca la",
-    "today.left": "mai ai <b>{t}</b>", "today.chip": "+ pauză {t}",
+    "today.left": "mai ai <b>{t}</b>", "today.chip": "+ pauză {t}", "today.restLeft": "cu <b>{t}</b> pauză rămasă",
     /* ---- Calendar ---- */
     "cal.luna": "Lună", "cal.saptamana": "Săptămână", "cal.zi": "Zi", "cal.an": "An",
     "cal.missing": "Fără pontaj", "cal.missing.s": "Lipsă",
@@ -232,7 +232,7 @@ var P = window.P = window.P || {};
     "today.target": "the target", "today.h1": "{n} hour", "today.hN": "{n} hours",
     "today.reach": "{tl} done at", "today.reachLeave": "{tl} done, leave at", "today.all": "The {tl}",
     "today.done": "Done ✓", "today.canLeave": "you can leave", "today.leaveAt": "You can leave at",
-    "today.left": "<b>{t}</b> to go", "today.chip": "+ {t} break",
+    "today.left": "<b>{t}</b> to go", "today.chip": "+ {t} break", "today.restLeft": "with <b>{t}</b> break left",
     "cal.luna": "Month", "cal.saptamana": "Week", "cal.zi": "Day", "cal.an": "Year",
     "cal.missing": "No punches", "cal.missing.s": "None",
     "cal.weekend": "Weekend", "cal.weekend.s": "WE",

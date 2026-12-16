@@ -46,7 +46,7 @@
 .tright dt { color: var(--muted); font-size: 17px; white-space: nowrap; }
 .tright .ico { width: 50px; height: 50px; border-radius: 14px; } .tright .ico svg { width: 25px; height: 25px; }
 .tright dd { margin: 0; text-align: right; }
-.tright dd b { font-family: "Rajdhani", var(--font); font-size: 32px; line-height: 1.05; font-weight: 600; letter-spacing: .3px; display: block; }
+.tright dd b { font-family: "Rajdhani", var(--font); font-size: 28px; line-height: 1.05; font-weight: 600; letter-spacing: .3px; display: block; }
 .tright dd small.num { min-height: 22px; }   /* „recuperat azi +26 min” apare/dispare fără să miște rândurile */
 .c3 .col.done .big { font-size: 28px; line-height: 40px; margin-top: 7px; } .c3 .big { white-space: nowrap; }
 .tright dd small { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; }
@@ -77,7 +77,7 @@
 
 @media (max-height: 640px) {
   .sclock { padding: 8px 12px 8px 10px; } .sclock .cl-t { font-size: 44px; } .rbtn { width: 72px; height: 72px; } .rbtn .ri svg { width: 24px; height: 24px; }
-  .tright .row { padding: 7px 2px; } .tright dd small { display: none; } .tright dd b { font-size: 26px; } .tright dt { font-size: 15px; } .tright .ico { width: 40px; height: 40px; }
+  .tright .row { padding: 7px 2px; } .tright dd small { display: none; } .tright dd b { font-size: 24px; } .tright dt { font-size: 15px; } .tright .ico { width: 40px; height: 40px; }
 }
 
 /* ferestre înguste (~704 px): coloana din stânga mai îngustă și iconițe puțin mai mici, ca valorile să încapă pe un rând */
@@ -85,11 +85,14 @@
   .td-grid { gap: 14px; padding: 0 14px 14px; } #v-home { --g: 14px; }
   .tright { padding: 4px 12px; } .tright dt { gap: 10px; } .tfoot { margin: 0 -12px; padding-left: 12px; padding-right: 12px; } .c3 .lbl { letter-spacing: .8px; font-size: 9.5px; } .c3 .chip { font-size: 10px; padding: 2px 7px; }
   .tright .ico { width: 38px; height: 38px; border-radius: 11px; } .tright .ico svg { width: 20px; height: 20px; }
-  .tright dd b { font-size: 26px; } .tright dt { font-size: 15px; } .tright dd small { font-size: 13px; }
+  .tright dd b { font-size: 24px; } .tright dt { font-size: 15px; } .tright dd small { font-size: 13px; }
   .sclock .lab { font-size: 11px; letter-spacing: 1.2px; } .sclock { gap: 6px; padding: 8px 10px 8px 6px; } .sclock .cl-t { font-size: 38px; } .rbtn { width: 64px; height: 64px; font-size: 11px; } .rbtn .ri svg { width: 22px; height: 22px; } .c3 .col.done .big { font-size: 20px; }
   .c3 { gap: 4px; } .c3 .big { font-size: 30px; } .c3 .sub { font-size: 12.5px; white-space: nowrap; } .c3 .mid svg { display: none; } .c3 .chip { font-size: 9.5px; padding: 2px 6px; }
-  .tright dd b { white-space: nowrap; font-size: 26px; }
-  .tright dd b[data-r="total"] { white-space: normal; font-size: 22px; line-height: 1.1; }   /* „5 ore și 40 de minute” pe două rânduri, nu tăiat */
+  .tright dd b { white-space: nowrap; font-size: 24px; }
+  .tright dt > span:last-child { white-space: normal; line-height: 1.25; }   /* „You need to make up” pe două rânduri, ca valoarea să încapă */
+  .tright .tfoot { margin: 0; padding: 8px 0 4px; } .tright .c3 { gap: 8px; } .tright .c3 .col { padding: 8px 9px; }
+  .tright .c3 .lbl { font-size: 10px; letter-spacing: .3px; gap: 4px; } .tright .c3 .lbl svg { width: 12px; height: 12px; }
+  .tright .c3 .sub { font-size: 11.5px; white-space: nowrap; }
 }
 
 /* panoul de jos: „Program” + două coloane (Faci 8 ore la / Poți pleca la), cu pauza rămasă pe mijloc */
@@ -97,13 +100,13 @@
 .tfoot[hidden], .tright .row[hidden] { display: none; }
 .phead { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 15px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
 .phead[hidden] { display: none; } .phead b { color: var(--text); font-weight: 600; } .phead svg { width: 18px; height: 18px; color: var(--accent); }
-.c3 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.c3 { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
 .c3.single { grid-template-columns: 1fr; }
-.c3 .col { text-align: center; min-width: 0; }
-.c3 .lbl { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.c3 .col { text-align: left; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; }   /* plăci egale (varianta C) */
+.c3 .lbl { display: flex; align-items: center; justify-content: flex-start; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .c3 .lbl svg { width: 14px; height: 14px; color: var(--accent); }
-.c3 .big { font: 600 40px "Rajdhani", var(--font); letter-spacing: .5px; line-height: 1; margin-top: 7px; }
+.c3 .big { font: 600 36px "Rajdhani", var(--font); letter-spacing: .5px; line-height: 1; margin-top: 7px; }
 .c3 .sub { font-size: 14.5px; color: var(--muted); margin-top: 5px; } .c3 .sub b { color: var(--text); font-weight: 600; }.c3 .gr .big { color: var(--green); } .c3 .am .big { color: var(--orange); }
-.c3 { align-items: start; } .c3 .mid { align-self: center; display: grid; place-items: center; gap: 3px; color: var(--muted); } .c3 .mid svg { width: 20px; height: 20px; }
+.c3 { align-items: stretch; } .c3 .mid { align-self: center; display: grid; place-items: center; gap: 3px; color: var(--muted); } .c3 .mid svg { width: 20px; height: 20px; }
 .c3 .chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); background: var(--orange-bg); color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange-line); white-space: nowrap; }
 @media (max-height: 640px) { .tfoot { padding: 8px 18px 10px; } .phead { margin-bottom: 6px; padding-bottom: 6px; } .c3 .big { font-size: 32px; margin-top: 4px; } .c3 .sub { margin-top: 3px; } }

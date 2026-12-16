@@ -89,7 +89,10 @@
     // culoarea (roșu de recuperat / verde în plus / alb la zi) se pune direct; evidențierea doar când valoarea chiar se schimbă
     // culoare stabilă (fără evidențiere la fiecare minut); pulsul doar când totalul ajunge la o oră FIXĂ (5 ore, 4 ore…) sau la 0
     tt.className = "num " + bal.cls + (tt.classList.contains("pulse") ? " pulse" : "");
-    const balHtml = bal.val.replace(` ${P.t("u.and")} `, ` ${P.t("u.and")}<br>`);           // „4 ore și / 35 de minute”, unul sub altul
+    // decis: orele pe un rând, minutele dedesubt, fără „și” / „de” („5 ore” / „40 minute”); la zi → textul normal
+    const bA = Math.abs(Math.round(live)), bH = Math.floor(bA / 60), bM = bA % 60;
+    const unit = (n, one, many) => `${n} ${n === 1 ? P.t(one) : P.t(many)}`;
+    const balHtml = !bal.cls ? bal.val : [bH ? unit(bH, "u.h1", "u.hN") : "", bM ? unit(bM, "u.m1", "u.mN") : ""].filter(Boolean).join("<br>");
     if (tt.innerHTML !== balHtml) tt.innerHTML = balHtml;
     if (paint.live !== undefined && P.hourStep(live) > P.hourStep(paint.live)) P.pulse(tt, P.hourStep(live) - P.hourStep(paint.live));
     paint.live = live;
@@ -109,17 +112,18 @@
     lr.hidden = !hasLeft; if (!hasLeft) r("progRow").hidden = true;
     if (hasLeft) {
       const whole = tgt % 3600 === 0, tl = whole ? P.tn(tgt / 3600, "today.h1", "today.hN") : P.t("today.target"), pl = s.pause_left_s || 0, hm = P.fmt.hhmm;
+      // decis (varianta C): două plăci egale, aliniate la stânga; pauza rămasă scrisă sub ora de plecare (fără pastilă / săgeată)
       const col = (ic, lbl, big, sub, c) => `<div class="col ${c || ""}"><div class="lbl">${P.ICON(ic)}${lbl}</div><div class="big">${big}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
-      const mid = `<div class="mid"><span class="chip">${P.t("today.chip", { t: fh(ceilMin(pl)) })}</span>${P.ICON("arrow")}</div>`;
+      const restSub = P.t("today.restLeft", { t: fh(ceilMin(pl)) }), mid = "";
       let cols = "";
       if (s.work_left_s > 0) {
         const eight = hm(ceilMin(s.eight_at_s)), left = P.t("today.left", { t: fh(ceilMin(s.work_left_s)) });
         cols = pl > 0 && typeof s.est_s === "number"
-          ? col("flag", P.t("today.reach", { tl }), eight, left, "gr") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), "", "am")
+          ? col("flag", P.t("today.reach", { tl }), eight, left, "gr") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), restSub, "am")
           : col("flag", P.t("today.reachLeave", { tl }), eight, left, "gr one");
       } else {
         cols = pl > 0 && typeof s.est_s === "number"
-          ? col("flag", P.t("today.all", { tl }), P.t("today.done"), "", "gr done") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), "", "am")
+          ? col("flag", P.t("today.all", { tl }), P.t("today.done"), "", "gr done") + mid + col("door", P.t("today.leaveAt"), hm(ceilMin(s.est_s)), restSub, "am")
           : col("flag", P.t("today.all", { tl }), P.t("today.done"), P.t("today.canLeave"), "gr one done");
       }
       const c3 = r("c3"), one = cols.includes(" one");
