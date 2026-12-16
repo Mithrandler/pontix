@@ -35,10 +35,11 @@ RO = {
     "err.locked": "Luna {m}.{y} e închisă. Redeschide-o din Bilanț.",
     "err.need_setup": "Lipește comanda curl în Setări înainte de prima pontare.",
     "err.cooldown": "Poți comuta din nou peste {t} (minim 2 minute între comutări).",
-    "err.post": "POST eșuat, nimic salvat ({detail}).",
+    "err.post": "Serverul nu a răspuns ({detail}): verifică internetul. Nimic salvat; poți încerca din nou peste 2 minute.",
     "err.seen": " (răspuns: {x})",
-    "err.refused": "Serverul nu a confirmat comutarea{seen}; nimic salvat. "
-                   "Dacă a trecut sub 2 minute de la ultima, mai încearcă puțin mai târziu.",
+    "err.refused": "Serverul nu a trimis starea{seen}: ori au trecut sub 2 minute de la ultima comutare, "
+                   "ori nu e internet. Nimic salvat; poți încerca din nou peste 2 minute.",
+    "ntf.server_reset": "Serverul de pontaj s-a resetat azi (arată 0:00 lucrat). Orele tale sunt păstrate în Pontix.",
     "note.server_state": "Serverul e pe {state}; am înregistrat starea serverului.",
     "note.server_times": "Server: lucrat {w}, pauză {r}.",
     "err.vac_year": "Zilele de concediu: între 0 și 60 pe an.",
@@ -151,10 +152,11 @@ EN = {
     "err.locked": "Month {m}.{y} is closed. Reopen it from Statistics.",
     "err.need_setup": "Paste the curl command in Settings before the first punch.",
     "err.cooldown": "You can switch again in {t} (at least 2 minutes between switches).",
-    "err.post": "POST failed, nothing saved ({detail}).",
+    "err.post": "The server did not respond ({detail}): check the internet. Nothing saved; you can try again in 2 minutes.",
     "err.seen": " (response: {x})",
-    "err.refused": "The server did not confirm the switch{seen}; nothing saved. "
-                   "If less than 2 minutes have passed since the last one, try again a bit later.",
+    "err.refused": "The server did not send the state{seen}: either less than 2 minutes have passed since the last switch, "
+                   "or there is no internet. Nothing saved; you can try again in 2 minutes.",
+    "ntf.server_reset": "The time-tracking server reset today (it shows 0:00 worked). Your hours are kept in Pontix.",
     "note.server_state": "The server is on {state}; I recorded the server's state.",
     "note.server_times": "Server: worked {w}, break {r}.",
     "err.vac_year": "Vacation days: between 0 and 60 per year.",

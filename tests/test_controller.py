@@ -52,6 +52,54 @@ def test_post_failure_saves_nothing_and_hides_url(tmp_path):
     assert "SECRET" not in r["error"] and "example.invalid" not in r["error"]
 
 
+def test_empty_response_blocks_two_minutes(tmp_path):
+    # cazul colegului (16.12): răspuns gol la primul setup -> butonul se blochează 2 min, nu se poate re-apăsa imediat
+    now = [datetime(2026, 11, 25, 9, 0)]
+    c = Controller(tmp_path, {**DEFAULT_CONFIG, "url": SECRET}, lambda: "", clock=lambda: now[0])
+    r = c.toggle()
+    assert not r["ok"] and r["refused"] and r["cooldown_s"] == 125 and c.store.events == []
+    assert "2 minute" in r["error"]
+    c._post = lambda: "WORKING\n* Time worked: 00:00:00\n* Time rested: 00:00:00"
+    now[0] = datetime(2026, 11, 25, 9, 1)
+    r = c.toggle()
+    assert not r["ok"] and r["cooldown_s"] == 65 and c.store.events == []      # tot blocat, nimic trimis
+    assert c.state()["cooldown_s"] == 65
+    # blocarea rezistă la repornire (config salvat)
+    c2 = Controller(tmp_path, load_config(tmp_path), c._post, clock=lambda: now[0])
+    assert c2.state()["cooldown_s"] == 65
+    now[0] = datetime(2026, 11, 25, 9, 2, 6)
+    assert c.toggle()["ok"] and c.store.events[-1][1] == WORK
+
+
+def test_network_error_blocks_two_minutes(tmp_path):
+    def boom():
+        raise ConnectionError("no route")
+    c = make(tmp_path, boom)
+    r = c.toggle()
+    assert not r["ok"] and r["cooldown_s"] == 125 and "internetul" in r["error"]
+
+
+def test_server_reset_detected_on_second_zero(tmp_path):
+    zero_rest = "RESTING\n* Time worked: 00:00:00\n* Time rested: 03:10:00\n"
+    zero_work = "WORKING\n* Time worked: 00:00:00\n* Time rested: 03:15:00\n"
+    now = [datetime(2026, 11, 25, 8, 0)]
+    c = Controller(tmp_path, {**DEFAULT_CONFIG, "url": SECRET}, lambda: "WORKING\n* Time worked: 00:00:00\n* Time rested: 00:00:00",
+                   clock=lambda: now[0])
+    assert c.toggle()["ok"]                                   # 08:00 intrare: 0:00 e normal, nu se numără
+    assert c.cfg.get("srv_zero") is None
+    now[0] = datetime(2026, 11, 25, 12, 0); c._post = lambda: zero_rest
+    r = c.toggle()
+    assert r["ok"] and "server_reset" not in r and c.cfg["srv_zero"]["n"] == 1   # prima dată: doar se ține minte
+    now[0] = datetime(2026, 11, 25, 15, 0); c._post = lambda: zero_work
+    r = c.toggle()
+    assert r["ok"] and "Orele tale sunt păstrate" in r["server_reset"]
+    assert c.cfg["server_reset_days"] == ["2026-11-25"]
+    assert c.month(2026, 11)["days"][24]["server_reset"] is True
+    assert c.state()["worked_s"] >= 4 * 3600 - 1800          # orele din Pontix rămân
+    now[0] = datetime(2026, 11, 25, 16, 0); c._post = lambda: zero_rest
+    assert "server_reset" not in c.toggle()                    # o singură notificare pe zi
+
+
 def test_dry_run_never_posts(tmp_path):
     c = make(tmp_path, None)
     r = c.toggle()

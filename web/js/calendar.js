@@ -116,6 +116,7 @@
       if (tip) b.dataset.tip = tip;
       const nt = (d.note || "").trim();        // ✎ = ziua are notă; textul întreg în tooltip
       b.innerHTML = `<span class="d">${d.d}</span>${tag}<span class="w num">${d.worked || (d.missing ? "0:00" : "")}</span>` + (nt ? `<span class="nt" ${P.tipAttr(nt)}>✎</span>` : "") +
+        (d.server_reset ? `<span class="sr" ${P.tipAttr(P.t("cal.srvReset"))}>⟲</span>` : "") +
         `<span class="df num ${cls(d.neg)}">${show ? d.diff : ""}</span>` + (show && !d.zero ? `<i class="bd ${cls(d.neg)}"></i>` : "");
       b.onclick = () => select(d.iso, b, ".cell.sel");
       g.appendChild(b);

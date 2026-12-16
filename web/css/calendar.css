@@ -198,3 +198,5 @@
 .cal-yr .cal-mo .hc.fut, .cal-yr .cal-mo .hc.we, .cal-yr .cal-mo .hc.k-prior { color: var(--muted); }
 .cal-yr .cal-mo .hc:hover { transform: scale(1.25); }
 @container (max-width: 104px) { .cal-mo .hc span { display: none; } .cal-mo .mh b { display: none; } }
+/* ⟲ = serverul s-a resetat în ziua asta (lucrat 0:00 de 2 ori); orele sunt cele din Pontix */
+.cell .sr { position: absolute; right: 4px; top: 4px; font-size: 12px; line-height: 1; color: var(--orange); }

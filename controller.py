@@ -152,12 +152,42 @@ class Controller:
 
     def cooldown_s(self, now: datetime) -> int:
         """Secunde rămase până se poate comuta din nou (serverul cere ≥ 2 minute între comutări)."""
-        if not self.store.events:
+        # reperul: ultima comutare salvată SAU ultima încercare fără răspuns valid (gol / „0” / fără internet),
+        # ca să nu se poată apăsa din nou imediat după un răspuns gol (decis 16.12, cazul colegului la primul setup)
+        marks = [self.store.events[-1][0]] if self.store.events else []
+        try:
+            if self.cfg.get("refused_at"):
+                marks.append(datetime.fromisoformat(self.cfg["refused_at"]))
+        except (TypeError, ValueError):
+            pass
+        if not marks:
             return 0
         # +5 s: cererea mai are drum până la server, care măsoară cele 2 minute la primirea ei
         wait = int(self.cfg.get("switch_cooldown_s", 120)) + 5
-        passed = (now - self.store.events[-1][0]).total_seconds()
+        passed = (now - max(marks)).total_seconds()
         return max(0, int(wait - passed + 0.999)) if 0 <= passed < wait else 0
+
+    def _mark_refused(self, now: datetime) -> None:
+        """Răspuns fără stare sau eroare de rețea: butonul se blochează 2 minute (reținut și după repornire)."""
+        self.cfg["refused_at"] = now.isoformat(timespec="seconds")
+        save_config(self.folder, self.cfg)
+
+    def _check_server_reset(self, now: datetime, server_worked: timedelta) -> str:
+        """Serverul arată „lucrat 0:00” deși în Pontix ai lucrat azi: a doua oară în aceeași zi = serverul s-a resetat.
+        Orele din Pontix rămân; ziua se marchează (Calendar) și întoarce mesajul o singură dată pe zi."""
+        if server_worked >= timedelta(minutes=1):
+            return ""
+        if summarize_day(self.store, now.date(), now).work_raw < timedelta(minutes=10):   # timp efectiv lucrat (fără pauza inclusă)
+            return ""                                  # începutul zilei: 0:00 e normal
+        day = now.date().isoformat()
+        z = self.cfg.get("srv_zero") if isinstance(self.cfg.get("srv_zero"), dict) else {}
+        n = (int(z.get("n", 0)) if z.get("day") == day else 0) + 1
+        self.cfg["srv_zero"] = {"day": day, "n": n}
+        if n >= 2:
+            days = [x for x in (self.cfg.get("server_reset_days") or []) if x != day][-59:]
+            self.cfg["server_reset_days"] = days + [day]
+        save_config(self.folder, self.cfg)
+        return self._once_per_day("reset_shown", now, self._t("ntf.server_reset")) if n >= 2 else ""
 
     def _start(self, now: datetime) -> date:
         return default_start(self.store, self.cfg["start_date"], now)
@@ -279,14 +309,15 @@ class Controller:
                 m, s = divmod(wait, 60)
                 return {"ok": False, "cooldown_s": wait, "error": self._t("err.cooldown", t=f"{m}:{s:02d}")}
             local_kind = self.store.next_kind(now)
-            kind, note = local_kind, ""
+            kind, note, reset_msg = local_kind, "", ""
             if not self.dry_run:
                 try:
                     body = self._post() if callable(self._post) else self._send()
                 except Exception as e:  # mesaj fără URL/token
                     code = getattr(getattr(e, "response", None), "status_code", None)
                     detail = f"HTTP {code}" if code else type(e).__name__
-                    return {"ok": False, "error": self._t("err.post", detail=detail)}
+                    self._mark_refused(now)
+                    return {"ok": False, "cooldown_s": self.cooldown_s(now), "error": self._t("err.post", detail=detail)}
                 self._save_response(body)       # ultimul răspuns al serverului, local, pentru diagnostic
                 self._learn_name(body)
                 server = parse_server_state(body)
@@ -295,7 +326,9 @@ class Controller:
                     short = (body or "").strip()
                     seen = self._t("err.seen", x=short) if short and len(short) <= 40 and "\n" not in short \
                         and "http" not in short.lower() else ""
-                    return {"ok": False, "refused": True, "error": self._t("err.refused", seen=seen)}
+                    self._mark_refused(now)
+                    return {"ok": False, "refused": True, "cooldown_s": self.cooldown_s(now),
+                            "error": self._t("err.refused", seen=seen)}
                 else:
                     kind = server
                     if server != local_kind:
@@ -303,8 +336,11 @@ class Controller:
                     times = parse_server_times(body)
                     if times:
                         note = (note + " " if note else "") + self._t("note.server_times", w=fmt(times[0]), r=fmt(times[1]))
+                        reset_msg = self._check_server_reset(now, times[0])
             self.store.add_event(now, kind)
             r = {"ok": True, "note": note, "state": self.state()}
+            if reset_msg:
+                r["server_reset"] = reset_msg
             if kind == REST:
                 eod = self._once_per_day("eod_shown", now, self.end_of_day_message(now))
                 if eod:
@@ -626,6 +662,7 @@ class Controller:
             prior_diff = r.prior.diff if r.prior else timedelta()
             days, running = [], r.carried + prior_diff
             hol = ro_holiday_names(year, self.lang)
+            srv_reset = set(self.cfg.get("server_reset_days") or [])
             for c in r.cells:
                 s = c.summary
                 if c.counted and c.closed:
@@ -638,7 +675,7 @@ class Controller:
                     "kind": c.kind, "future": c.future, "counted": c.counted,
                     "missing": c.missing, "today": c.day == now.date(),
                     "has": s.arrival is not None, "note": self.store.notes.get(c.day, ""),
-                    "holiday_name": hol.get(c.day, ""),
+                    "holiday_name": hol.get(c.day, ""), "server_reset": c.day.isoformat() in srv_reset,
                     "worked": fmt_hm(s.worked) if s.arrival else "",
                     "diff": fmt_hm(c.diff, True) if (c.counted and (s.arrival or s.target)) else "",
                     "neg": c.diff < timedelta(), "zero": c.diff == timedelta(),

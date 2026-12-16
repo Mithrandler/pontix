@@ -440,11 +440,13 @@ class Ui:
 
     def end_of_day(self, r: dict) -> None:
         """Pauză după ≥ 7:45 lucrate: notificare cu bilanțul zilei + „Seară bună / Weekend / Concediu plăcut”."""
-        if r.get("ok") and r.get("end_of_day"):
-            try:
-                self.icon.notify(r["end_of_day"], "Pontix")
-            except Exception:
-                log_error(traceback.format_exc())
+        # + serverul s-a resetat azi (lucrat 0:00 de 2 ori): o singură notificare pe zi, orele rămân cele din Pontix
+        for k in ("server_reset", "end_of_day"):
+            if r.get("ok") and r.get(k):
+                try:
+                    self.icon.notify(r[k], "Pontix")
+                except Exception:
+                    log_error(traceback.format_exc())
 
     # ---- popup pauză ----
     @staticmethod
