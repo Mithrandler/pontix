@@ -22,7 +22,7 @@ Nicio pagină nu derulează; interfața are temă închisă și fontul Inter inc
 Dacă Windows blochează fișierele descărcate, rulează o dată `Deblocheaza.bat` din același folder.
 
 ## Actualizări
-Aplicația verifică o dată pe zi dacă există o versiune nouă în acest repo. Dacă există, o descarcă, verifică suma de control (SHA-256) și te anunță; se instalează automat la următoarea pornire sau imediat din **Setări › Aplicație › Actualizează acum**. Datele tale nu sunt atinse.
+Aplicația verifică o dată pe oră dacă există o versiune nouă în acest repo. Dacă există, o descarcă, verifică suma de control (SHA-256) și te anunță; se instalează automat la următoarea pornire sau imediat din **Setări › Aplicație › Actualizează acum**. Datele tale nu sunt atinse.
 
 ## Datele tale
 Toate datele stau local, în folderul `Pontix-date` de lângă `Pontix.exe` (evenimente, zile libere, note, `config.json`, backup zilnic). Executabilul nu conține nicio adresă sau token. `config.json` conține adresa de pontaj a firmei tale: **nu da folderul `Pontix-date` altcuiva**. Instalările vechi (`Pontaj-date`) sunt mutate automat.

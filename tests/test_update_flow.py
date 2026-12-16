@@ -31,14 +31,18 @@ def fake_stage(monkeypatch, ok=True):
     monkeypatch.setattr(updater, "download_and_stage", stage)
 
 
-def test_should_check_once_per_day_and_flag(tmp_path, monkeypatch):
+def test_should_check_once_per_hour_and_flag(tmp_path, monkeypatch):
     c, u = make(tmp_path)
     assert u.should_check(NOW)
     monkeypatch.setattr(updater, "latest_release", lambda s=None, timeout=15: None)
     u.check_and_stage(NOW)
     assert not u.should_check(NOW)
+    assert not u.should_check(datetime(2026, 12, 15, 10, 59))
+    assert u.should_check(datetime(2026, 12, 15, 11, 0))
     assert u.should_check(datetime(2026, 12, 16, 9, 0))
-    assert load_config(tmp_path)["update_last_check"] == "2026-12-15"
+    assert load_config(tmp_path)["update_last_check"] == "2026-12-15T10:00:00"
+    c.cfg["update_last_check"] = "2026-12-15"                 # format vechi (doar data) -> se verifică
+    assert u.should_check(NOW)
     c2, u2 = make(tmp_path / "b", update_check=False)
     assert not u2.should_check(NOW)
 
@@ -87,7 +91,10 @@ def test_notice_once_per_day(tmp_path, monkeypatch):
     t = u.take_update_notice(NOW)
     assert t == "Versiunea 1.1.0 e gata. Se instalează la următoarea pornire (sau Setări › Actualizează acum)."
     assert u.take_update_notice(NOW) == ""                      # a doua oară în aceeași zi
-    assert load_config(tmp_path)["update_notified"] == "2026-12-15"
+    assert load_config(tmp_path)["update_notified"] == "2026-12-15|1.1.0"
+    monkeypatch.setattr(updater, "staged_version", lambda i: "1.1.1")   # altă versiune nouă în aceeași zi: se anunță iar
+    assert "1.1.1" in u.take_update_notice(NOW)
+    monkeypatch.setattr(updater, "staged_version", lambda i: "1.1.0")
     assert u.take_update_notice(datetime(2026, 12, 16, 9, 0)) == t
     monkeypatch.setattr(updater, "staged_version", lambda i: "1.0.0")   # deja instalată: nu e mai nouă
     assert u.take_update_notice(datetime(2026, 12, 17, 9, 0)) == ""

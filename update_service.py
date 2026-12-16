@@ -1,8 +1,8 @@
-"""Actualizare zilnică: verificare + descărcare în fundal, notificare o dată pe zi. Fără UI, fără rețea în teste
+"""Actualizare: verificare + descărcare în fundal o dată pe oră (decis 16.12), notificare o dată pe zi pentru aceeași versiune. Fără UI, fără rețea în teste
 (ceasul, sesiunea HTTP și folderul de instalare sunt injectabile)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
@@ -10,6 +10,8 @@ import updater
 from core import save_config
 from i18n import tr
 from version import VERSION
+
+CHECK_EVERY = timedelta(hours=1)
 
 
 class UpdateService:
@@ -41,13 +43,19 @@ class UpdateService:
     def should_check(self, now: datetime) -> bool:
         with self.c.lock:
             cfg = self.c.cfg
-            return bool(cfg.get("update_check", True)) and cfg.get("update_last_check") != now.date().isoformat()
+            if not cfg.get("update_check", True):
+                return False
+            try:                                   # format vechi (doar data) sau lipsă -> se verifică
+                last = datetime.fromisoformat(str(cfg.get("update_last_check") or ""))
+            except ValueError:
+                return True
+            return not (timedelta() <= now - last < CHECK_EVERY)
 
     def check_and_stage(self, now: datetime) -> dict:
         """Rețea (fără lock). Notează data verificării, descarcă dacă există o versiune mai nouă."""
         info = updater.latest_release(self.session)
         with self.c.lock:
-            self.c.cfg["update_last_check"] = now.date().isoformat()
+            self.c.cfg["update_last_check"] = now.isoformat(timespec="seconds")
             save_config(self.c.folder, self.c.cfg)
         if info is None:
             r = self._status("eroare", self._t("upd.check_failed"))
@@ -95,9 +103,9 @@ class UpdateService:
         if not staged:
             return ""
         with self.c.lock:
-            day = now.date().isoformat()
-            if self.c.cfg.get("update_notified") == day:
+            key = f"{now.date().isoformat()}|{staged}"    # o dată pe zi pentru aceeași versiune; o versiune nouă se anunță iar
+            if self.c.cfg.get("update_notified") == key:
                 return ""
-            self.c.cfg["update_notified"] = day
+            self.c.cfg["update_notified"] = key
             save_config(self.c.folder, self.c.cfg)
         return self._t("upd.notice", v=staged)

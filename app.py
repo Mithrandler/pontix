@@ -626,14 +626,15 @@ class Ui:
         return {"ok": True}
 
     def _update_loop(self) -> None:
-        """Fir de fundal: prima verificare după ~60 s, apoi la ~30 min; rețeaua nu atinge _loop / UI."""
+        """Fir de fundal: prima verificare după ~60 s; apoi la 5 min se uită dacă a trecut o oră de la ultima verificare
+        (UpdateService.should_check); rețeaua nu atinge _loop / UI."""
         delay = 60
         while not self.quitting:
             for _ in range(delay):
                 if self.quitting:
                     return
                 time.sleep(1)
-            delay = 1800
+            delay = 300
             try:
                 now = datetime.now()
                 if self.updates.should_check(now):
