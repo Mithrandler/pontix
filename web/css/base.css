@@ -14,6 +14,10 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: var(--op, 1); transform: none; } }   /* --op: opacitatea finală (zile viitoare estompate) — fără „stingere” după animație */
+/* direcțiile de intrare alese de P.enter (util.js) după locul blocului: de sus, din stânga, din dreapta */
+@keyframes enterDown  { from { opacity: 0; transform: translateY(-14px); } to { opacity: var(--op, 1); transform: none; } }
+@keyframes enterLeft  { from { opacity: 0; transform: translateX(-22px); } to { opacity: var(--op, 1); transform: none; } }
+@keyframes enterRight { from { opacity: 0; transform: translateX(22px); }  to { opacity: var(--op, 1); transform: none; } }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * 26px)); } to { opacity: 1; transform: none; } }
 @keyframes grow { from { transform: scaleY(0); } to { transform: none; } }

@@ -35,14 +35,21 @@ var P = window.P = window.P || {};
   /* intrare în cascadă, aceeași pe toate ecranele: P.enter([blocuri…]) animă (keyframes `pop` din base.css) fiecare bloc vizibil,
      la 40 ms unul după altul. Stil inline, scos la final: elementele redesenate la reîmprospătare nu mai primesc animația,
      iar className-ul rescris (ex. ceasul din Azi) nu o întrerupe. prefers-reduced-motion: `* { animation: none !important }` din base.css. */
-  const ENTER_MS = 400, ENTER_STEP = 40;
+  const ENTER_MS = 420, ENTER_STEP = 45;
+  // direcția după locul blocului (decis: sus = de sus, coloana dreaptă = din lateral, meniuri laterale = din stânga); restul `pop` (de jos, discret)
+  const ENTER_DIR = [
+    [".toolbar, .st-head, .hlp-h, .sethead, .clock, .sclock", "enterDown"],
+    [".side", "enterLeft"],
+    [".tright .row, .tright .tfoot, .tright, .setpane > *, .hq", "enterRight"],
+  ];
+  const enterAnim = e => (ENTER_DIR.find(([sel]) => e.matches(sel)) || [0, "pop"])[1];
   P.enter = items => {
     let i = 0;
     [...items].forEach(e => {
       if (!e || e.hidden || !e.getClientRects().length) return;
       clearTimeout(e._enterT);
       e.style.animation = "none"; void e.offsetWidth;
-      e.style.animation = `pop ${ENTER_MS}ms var(--ease) both`; e.style.animationDelay = (i * ENTER_STEP) + "ms";
+      e.style.animation = `${enterAnim(e)} ${ENTER_MS}ms var(--ease) both`; e.style.animationDelay = (i * ENTER_STEP) + "ms";
       e._enterT = setTimeout(() => { e.style.animation = ""; e.style.animationDelay = ""; }, i * ENTER_STEP + ENTER_MS + 80);
       i++;
     });
