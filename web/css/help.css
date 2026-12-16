@@ -16,23 +16,24 @@
 .hq.on .hq-a { display: block; animation: rise .3s var(--ease); }
 .hlp-foot { color: var(--muted); font-size: var(--fs-sm); margin-top: auto; }
 @media (max-height: 600px) { .hq-b { padding: 7px 12px; } .hq-a { padding: 0 12px 9px; font-size: 13px; line-height: 1.4; } .hlp-list { gap: 4px; } }
-@media (max-width: 800px) { .hlp { gap: 20px; } .hlp > .side { width: 190px; } }
-/* Despre: card compact deasupra întrebărilor; licența și componentele într-o fereastră peste aplicație */
-.abt { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: var(--r-lg);
+@media (max-width: 800px) { .hlp { gap: 20px; } .hlp-left { width: 190px; } }
+/* Despre: card jos în stânga, sub meniul Ajutorului (spațiul liber de acolo); licența și componentele într-o fereastră peste aplicație */
+.hlp-left { width: 220px; flex: none; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; }
+.hlp-left > .side { width: auto; padding-top: var(--sp-1); }
+.abt { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line-2); border-radius: var(--r-lg);
   background: linear-gradient(180deg, var(--surface-2), var(--surface)); flex: none; }
-.abt-logo { width: 42px; height: 42px; flex: none; }
-.abt-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.abt-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.abt-h { display: flex; align-items: center; gap: 10px; }
+.abt-logo { width: 34px; height: 34px; flex: none; }
+.abt-t { display: flex; align-items: baseline; gap: 7px; font-size: 15px; }
 .abt-t b { font-weight: 700; letter-spacing: -.2px; } .abt-v { color: var(--accent); font-weight: 650; font-size: 13px; }
-.abt-by { color: var(--muted); font-size: 12px; margin-left: auto; }
-.abt-d { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.abt-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
-.abt-l button { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600;
+.abt-by { color: var(--muted); font-size: 11.5px; }
+.abt-d { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.abt-l { display: flex; flex-direction: column; gap: 4px; }
+.abt-l button { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: var(--r); font-size: 12.5px; font-weight: 600; text-align: left;
   color: var(--text); background: var(--surface-3); border: 1px solid var(--line); transition: border-color .2s, background .2s, color .2s; }
 .abt-l button:hover { border-color: var(--accent); background: var(--accent-soft); }
 .abt-l button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.abt-l svg { width: 13px; height: 13px; flex: none; } .abt-l .ic { stroke-width: 1.9; color: var(--accent); }
-.abt-ov { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(6,8,12,.62); animation: rise .25s var(--ease); }
+.abt-l svg { width: 14px; height: 14px; flex: none; } .abt-l .ic { stroke-width: 1.9; color: var(--accent); }.abt-ov { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(6,8,12,.62); animation: rise .25s var(--ease); }
 .abt-dlg { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-2);
   border-radius: var(--r-lg); box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); min-height: 0; }
 .abt-dh { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -43,7 +44,4 @@
 .abt-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .abt-parts li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 10px; border-radius: var(--r-md); background: var(--surface-2); }
 .abt-parts li span { color: var(--muted); font-size: 12.5px; }
-@media (max-height: 600px) { .abt { padding: 7px 12px; gap: 11px; } .abt-logo { width: 34px; height: 34px; } .abt-d { display: none; } .abt-l { margin-top: 3px; } .hlp-main { gap: var(--sp-2); } }
-@media (max-width: 800px) { .abt-by, .abt-logo { display: none; } .abt { padding: 7px 10px; } .abt-l { gap: 4px; flex-wrap: nowrap; }
-  .abt-l button { padding: 0 7px; font-size: 11.5px; gap: 4px; } .abt-l svg { width: 12px; height: 12px; } }
-@media (max-height: 600px) { .hlp-h { font-size: var(--fs-lg); } .hlp-h .hic svg { width: 18px; height: 18px; } }
+@media (max-height: 600px) { .abt { padding: 9px 10px; gap: 6px; } .abt-d { display: none; } .abt-l button { height: 25px; font-size: 12px; } }

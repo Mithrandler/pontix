@@ -13,14 +13,14 @@
   const qa = t => [1, 2, 3, 4, 5].map(i => [P.t(`hlp.${t.id}.q${i}`), P.t(`hlp.${t.id}.a${i}`)]);
   let el = null, built = false, side = null, cur = "pontez", open = 0;
 
-  /* ---- Despre: card sus (siglă, versiune, autor, linkuri); licența și componentele se văd în aplicație ---- */
+  /* ---- Despre: card jos în stânga, sub meniu (siglă, versiune, autor, linkuri); licența și componentele se văd în aplicație ---- */
   let about = null;
   const GH = `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>`;
-  const abtCard = () => `<section class="abt" data-r="abt"><img class="abt-logo" src="img/logo.svg" alt="">
-      <div class="abt-txt"><div class="abt-t"><b>Pontix</b> <span class="abt-v" data-r="ver"></span><span class="abt-by">© 2026 Mithrandler</span></div>
+  const abtCard = () => `<section class="abt" data-r="abt"><div class="abt-h"><img class="abt-logo" src="img/logo.svg" alt="">
+      <div><div class="abt-t"><b>Pontix</b> <span class="abt-v" data-r="ver"></span></div><div class="abt-by">© 2026 Mithrandler</div></div></div>
       <div class="abt-d">${P.t("abt.desc")}</div>
       <div class="abt-l"><button type="button" data-a="gh" ${P.tipAttr(P.t("abt.ghTip"))}>${GH}GitHub</button><button type="button" data-a="lic">${P.ICON("doc")}${P.t("abt.license")}</button>` +
-      `<button type="button" data-a="parts">${P.ICON("list")}${P.t("abt.parts")}</button><button type="button" data-a="data">${P.ICON("folder")}${P.t("abt.data")}</button></div></div></section>`;
+      `<button type="button" data-a="parts">${P.ICON("list")}${P.t("abt.parts")}</button><button type="button" data-a="data">${P.ICON("folder")}${P.t("abt.data")}</button></div></section>`;
 
   function parts(notice) {   // liniile „- Nume (licență) - cale” din NOTICE
     return notice.split(/\r?\n/).filter(l => l.startsWith("- ")).map(l => {
@@ -61,10 +61,10 @@
 
   function build(root) {
     el = root;
-    root.innerHTML = `<div class="hlp"><div class="hlp-main">${abtCard()}<h2 class="hlp-h" data-r="h"></h2><div class="hlp-list" data-r="list"></div>
+    root.innerHTML = `<div class="hlp"><div class="hlp-left">${abtCard()}</div><div class="hlp-main"><h2 class="hlp-h" data-r="h"></h2><div class="hlp-list" data-r="list"></div>
       <p class="hlp-foot">${P.t("hlp.foot")}</p></div></div>`;
     side = P.ui.side(TOPICS.map(t => ({ id: t.id, label: label(t), icon: t.icon })), cur, id => P.nav("help/" + id));
-    root.querySelector(".hlp").prepend(side.el);
+    root.querySelector(".hlp-left").prepend(side.el);
     built = true;
     fillAbout();
   }
@@ -91,7 +91,7 @@
       if (!built) build(root);
       show(sub || cur);
       // intrare în cascadă: meniul lateral (doar la deschiderea ecranului), titlul, întrebările, nota de jos
-      if (fresh) P.enter([...(fresh === "enter" ? root.querySelectorAll(".hlp > .side") : []), root.querySelector(".abt"), root.querySelector(".hlp-h"), ...root.querySelectorAll(".hq"), root.querySelector(".hlp-foot")]);
+      if (fresh) P.enter([...(fresh === "enter" ? root.querySelectorAll(".hlp-left > .side, .abt") : []), root.querySelector(".hlp-h"), ...root.querySelectorAll(".hq"), root.querySelector(".hlp-foot")]);
     },
     unmount() {},
     reset() { built = false; if (el) el.innerHTML = ""; },

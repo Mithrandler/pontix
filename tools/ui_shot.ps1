@@ -29,7 +29,7 @@ $json = [IO.File]::ReadAllText($data, $enc)
 $base = "file:///" + ((Join-Path $root "web").Replace("\", "/")) + "/"
 $nameJs = ConvertTo-Json -Compress -InputObject $Name
 $dayJs = ConvertTo-Json -Compress -InputObject $Day
-$aboutJs = ConvertTo-Json -Compress -InputObject @{ app = "Pontix"; version = "1.0.12"; repo_url = "https://github.com/Mithrandler/pontix"; data_dir = "C:\Pontix\Pontix-date"; license = [IO.File]::ReadAllText((Join-Path $root "LICENSE")); notice = [IO.File]::ReadAllText((Join-Path $root "NOTICE")) }
+$aboutJs = ConvertTo-Json -Compress -InputObject @{ app = "Pontix"; version = ([regex]::Match([IO.File]::ReadAllText((Join-Path $root "version.py")), 'VERSION = "([^"]+)"').Groups[1].Value); repo_url = "https://github.com/Mithrandler/pontix"; data_dir = "C:\Pontix\Pontix-date"; license = [IO.File]::ReadAllText((Join-Path $root "LICENSE")); notice = [IO.File]::ReadAllText((Join-Path $root "NOTICE")) }
 $mock = @"
 <script>
 const DATA = $json;
