@@ -12,6 +12,7 @@ param(
   [string]$Name = "",      # înlocuiește numele angajatului din antet (test nume lung)
   [string]$Lang = "ro",    # ro | en: limba interfeței (datele mock se generează în limba cerută: data.json / data-en.json)
   [string]$St = "",        # "" | REST (în pauză) | CD (WORK + cooldown 102 s) | NONE (nepontat): suprascrie starea din mock pentru capturi
+  [string]$Click = "",     # selector CSS apăsat după încărcare (ex. ".abt-l [data-a=lic]" = fereastra cu licența)
   [switch]$Check           # nu face captură: verifică dacă vreun element derulează / își taie conținutul pe verticală
 )
 # -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 704,500
@@ -28,6 +29,7 @@ $json = [IO.File]::ReadAllText($data, $enc)
 $base = "file:///" + ((Join-Path $root "web").Replace("\", "/")) + "/"
 $nameJs = ConvertTo-Json -Compress -InputObject $Name
 $dayJs = ConvertTo-Json -Compress -InputObject $Day
+$aboutJs = ConvertTo-Json -Compress -InputObject @{ app = "Pontix"; version = "1.0.12"; repo_url = "https://github.com/Mithrandler/pontix"; data_dir = "C:\Pontix\Pontix-date"; license = [IO.File]::ReadAllText((Join-Path $root "LICENSE")); notice = [IO.File]::ReadAllText((Join-Path $root "NOTICE")) }
 $mock = @"
 <script>
 const DATA = $json;
@@ -43,10 +45,11 @@ window.pywebview = { api: new Proxy({
   toggle: async()=>({ok:true,state:DATA.state}),
   set_lang: async(c)=>{ if (!['ro','en'].includes(c)) return {ok:false,error:'?'}; DATA.state.lang = DATA.settings.lang = c; return {ok:true,lang:c,state:DATA.state}; },
   update_status: async()=>DATA.update, update_check_now: async()=>DATA.update,
-  update_apply_now: async()=>({ok:true}), }, { get: (t, k) => t[k] || (async()=>({ok:true})) }) };
+  update_apply_now: async()=>({ok:true}), about: async()=>($aboutJs), }, { get: (t, k) => t[k] || (async()=>({ok:true})) }) };
 window.addEventListener('load', ()=>{ setTimeout(()=>{ window.dispatchEvent(new Event('pywebviewready')); setTimeout(()=>{
   const r = decodeURIComponent(location.hash.slice(1));
   const day = $dayJs; if (day && window.P) { P.sel = day; P.period = { y: +day.slice(0, 4), m: +day.slice(5, 7) }; }
+  const clk = $(ConvertTo-Json -Compress -InputObject $Click); if (clk) setTimeout(()=>{ const b = document.querySelector(clk); if (b) b.click(); }, 600);
   if (window.__goto) window.__goto(r); else if (['cal','yr','sum','set'].includes(r) && window.setView) setView(r);
 }, 900); }, 50); });
 </script>

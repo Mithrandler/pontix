@@ -53,7 +53,8 @@ try:
     from idle import IdleTracker
     import updater
     from update_service import UpdateService
-    from version import VERSION
+    from version import APP, REPO, VERSION
+    import webbrowser
 except Exception:
     _early_crash(traceback.format_exc())
 
@@ -66,6 +67,7 @@ _BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "web"
 INDEX = Path(os.environ["PONTAJ_INDEX"]) if os.environ.get("PONTAJ_INDEX") else _BASE / "index.html"
 POPUP = Path(os.environ["PONTAJ_POPUP"]) if os.environ.get("PONTAJ_POPUP") else _BASE / "popup.html"
 REPORT = Path(os.environ["PONTAJ_REPORT"]) if os.environ.get("PONTAJ_REPORT") else _BASE / "report.html"
+REPO_URL = f"https://github.com/{REPO}"
 REPORT_PLACEHOLDER = "/*__REPORT_DATA__*/null"
 COLORS = {WORK: "#22a455", REST: "#f0920d", None: "#8a929e"}
 POPUP_SIZE = (440, 390)
@@ -274,6 +276,34 @@ class Api:
 
     def update_apply_now(self):
         return self._ui.apply_update()
+
+    # ---- Ajutor › Despre ----
+    def about(self):
+        """Versiunea, linkul proiectului, licența și componentele (din LICENSE/NOTICE livrate cu aplicația)."""
+        def read(name):
+            try:
+                return (_BASE.parent / name).read_text(encoding="utf-8")
+            except OSError:
+                return ""
+        return {"app": APP, "version": VERSION, "repo_url": REPO_URL, "license": read("LICENSE"),
+                "notice": read("NOTICE"), "data_dir": str(FOLDER)}
+
+    def open_repo(self):
+        """Deschide doar pagina proiectului (adresă fixă, nu primită din pagină)."""
+        try:
+            webbrowser.open(REPO_URL)
+            return {"ok": True}
+        except Exception:
+            log_error(traceback.format_exc())
+            return {"ok": False}
+
+    def open_data_folder(self):
+        try:
+            os.startfile(str(FOLDER))
+            return {"ok": True}
+        except OSError:
+            log_error(traceback.format_exc())
+            return {"ok": False}
 
     # ---- popup pauză ----
     def close_popup(self):
