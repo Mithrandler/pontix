@@ -464,6 +464,10 @@ class Ui:
             self.popup.move(pos["x"], pos["y"])
         self.popup.show()
         self.popup_visible = True
+        try:
+            self.popup.evaluate_js("enter()")              # animația de intrare la fiecare deschidere, nu doar la prima
+        except Exception:
+            pass
 
     def close_popup(self) -> None:
         """Ascunde popup-ul (X, „Mai târziu", „Începe lucrul") și programează reapariția."""
