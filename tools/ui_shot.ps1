@@ -16,7 +16,7 @@ param(
   [switch]$Check           # nu face captură: verifică dacă vreun element derulează / își taie conținutul pe verticală
 )
 # -Check afișează „OK <ruta> <dimensiune>” sau lista elementelor care depășesc. Regula UI: fără scroll la 804,560
-# (zona utilă a ferestrei minime 820×600 din app.py, fără bara de titlu) și la 984,660 (fereastra implicită 1000×700).
+# (zona utilă a ferestrei minime 820×600 din app.py, fără bara de titlu) și la 984,660 (fereastra 1000×700; din 1.0.36 aplicația pornește la 820×600).
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $mockDir = Join-Path $PSScriptRoot "mock"; New-Item -ItemType Directory $mockDir -Force | Out-Null

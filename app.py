@@ -74,6 +74,7 @@ REPO_URL = f"https://github.com/{REPO}"
 REPORT_PLACEHOLDER = "/*__REPORT_DATA__*/null"
 COLORS = {WORK: "#22a455", REST: "#f0920d", None: "#8a929e"}
 POPUP_SIZE = (440, 390)
+MIN_SIZE = (820, 600)          # fereastra principală: se deschide la dimensiunea minimă; o poți mări
 
 
 def config_lang() -> str:
@@ -367,7 +368,7 @@ class Ui:
         self.hotkey: "hotkey.GlobalHotkey | None" = None
         self.window = webview.create_window(
             self._win_title(), url=str(INDEX), js_api=Api(self),
-            width=1000, height=700, min_size=(820, 600), background_color="#f4f5f7",
+            width=MIN_SIZE[0], height=MIN_SIZE[1], min_size=MIN_SIZE,   # pornește la dimensiunea minimă (17.12) background_color="#f4f5f7",
             hidden=START_HIDDEN)
         self.window.events.closing += self._on_closing
         # Popup-ul se creează O SINGURĂ DATĂ, ascuns, și apoi doar se arată/ascunde.
