@@ -38,6 +38,8 @@ try { localStorage.setItem("pontix.lang", "$Lang"); } catch (e) {}
 if ($nameJs) DATA.state.employee = $nameJs;
 if ("$St" === "REST") { Object.assign(DATA.state, {status:"REST", label: DATA.state.lang==="en" ? "ON BREAK" : "PAUZĂ", next_label: DATA.state.lang==="en" ? "Start work" : "Începe lucrul", rested_s: 612}); }
 if ("$St" === "CD") DATA.state.cooldown_s = 102;
+if ("$St" === "OVER" || "$St" === "OVERL" || "$St" === "OVERR") { const t = DATA.state.today_target_s || DATA.state.target_s || 28800; DATA.state.worked_s = t + ("$St" === "OVERL" ? 8100 : 125); }
+if ("$St" === "OVERR") Object.assign(DATA.state, {status:"REST", label: DATA.state.lang==="en" ? "ON BREAK" : "PAUZĂ"});
 if ("$St" === "NONE") Object.assign(DATA.state, {status: null, label: DATA.state.lang==="en" ? "NOT CLOCKED IN" : "NEPONTAT"});
 window.pywebview = { api: new Proxy({
   state: async()=>DATA.state, month: async()=>DATA.month, dashboard: async()=>DATA.dashboard, settings: async()=>DATA.settings,

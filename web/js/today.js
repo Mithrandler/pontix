@@ -177,9 +177,14 @@
     r("clock").classList.toggle("rest-over", st === "REST" && s.break_s > 0 && s.rested_s > s.break_s);
     r("ring").style.strokeDashoffset = (590.6 * (1 - ringPct / 100)).toFixed(1);
     // starea în ceas; la overtime „+H:MM” (accent) după etichetă, cu secundele exacte în tooltip
-    const lb = r("statusText"), lbHtml = P.fmt.esc(s.label || "") + (over ? ` <tspan class="ot">+${P.fmt.esc(fh(overS))}<title>+${P.fmt.esc(P.fmt.fhs(overS))}</title></tspan>` : "");
+    // timpul suplimentar pe al doilea rând, în același chenar (pe un rând lățea chenarul peste cifrele 10 și 2; decis 17.12)
+    const lb = r("statusText"), lbHtml = `<tspan x="100">${P.fmt.esc(s.label || "")}</tspan>` +
+      (over ? `<tspan class="ot" x="100" dy="13">+${P.fmt.esc(fh(overS))}<title>+${P.fmt.esc(P.fmt.fhs(overS))}</title></tspan>` : "");
     if (lb.innerHTML !== lbHtml) { lb.innerHTML = lbHtml; paint.lbFit = false; }
-    if (!paint.lbFit) paint.lbFit = fit(lb, r("lbR"), lb, 68, 21, 11.5);
+    if (!paint.lbFit) {
+      paint.lbFit = fit(lb, r("lbR"), lb, over ? 64 : 68, over ? 33 : 21, 11.5);
+      if (over) lb.setAttribute("y", 64 - 6.5);          // primul rând sus, al doilea (dy 13) dedesubt: perechea e centrată în chenar
+    }
     const b = r("toggle"), cd = s.configured ? s.cooldown_s : 0;
     b.disabled = P.busy || cd > 0;
     // butonul rotund: pauză (⏸) cât lucrezi, ▶ în pauză / fără pontări; în cooldown arată numărătoarea inversă în locul etichetei
