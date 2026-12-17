@@ -314,18 +314,21 @@
     q("detailIn").innerHTML =
       `<div class="dh"><button class="btn alt back" data-r="backD">← ${P.t("ui.back")}</button><div><h3>${dlong(iso)}</h3></div>` +
       `<button class="x" data-r="closeD" title="${esc(P.t("ui.close"))}">✕</button></div>` +
-      // două coloane (stânga: tip + valori + pontări; dreapta: adăugare + notă); pe ferestre late sunt „display: contents” = o singură coloană
+      // două coloane (stânga: tip + valori; dreapta: adăugare + notă + pontări); pe ferestre late sunt „display: contents” = o singură coloană
       `<div class="dcol l">` + summary +
       (locked ? `<div class="locknote">${P.ICON("lock")}${P.t("cal.lockedNote")}</div>` : "") +
       `<div class="seg cal-off" data-r="offSeg">${offBtns}</div>` + reasonRow +      // tipul zilei, primul sub titlu
       `<div class="kv"><div><small>${P.ICON("check")}${P.t("cal.stat.worked")}</small><b class="num" ${xt(c.worked_s)}>${d.worked}</b></div><div><small>${P.ICON("flag")}${P.t("cal.stat.target")}</small><b class="num" ${xt(c.target_s)}>${d.target}</b></div>` +
       `<div><small>${P.ICON("cup")}${P.t("cal.stat.rest")}</small><b class="num" ${xt(c.rested_s)}>${d.rested}</b></div><div><small>${P.ICON("refresh")}${P.t("cal.stat.diff")}</small><b class="num ${cls(c.neg)}" ${xt(c.diff_s, true)}>${c.diff || "–"}</b></div></div>` +
-      `<div class="cal-ivl" data-r="evs" data-scroll-ok>${evs}</div></div><div class="dcol r">` +
+      `</div><div class="dcol r">` +
       `<div class="cal-frow"${hideAdd}><input class="in-t num" data-r="newT" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="08:00" ${dis}>` +
       `<div class="seg" data-r="newK"><button data-k="WORK" class="on" ${dis}>${P.t("seg.work")}</button><button data-k="REST" ${dis}>${P.t("seg.rest")}</button></div>` +
       `<button class="btn" data-r="addE" ${dis}>${P.t("cal.add")}</button></div>` +
       `<div class="cal-frow"><input class="in-t cal-note-in" data-r="noteT" type="text" maxlength="500" placeholder="${esc(legal ? P.t("cal.ph.reason") : P.t("cal.ph.note"))}" value="${esc(noteVal)}" ${showNote ? "" : 'style="display:none"'} ${dis}>` +
-      `<button class="btn alt" data-r="saveN" ${dis}>${P.t("cal.save")}</button></div><div class="msg" data-r="dmsg" hidden></div></div>`;
+      `<button class="btn alt" data-r="saveN" ${dis}>${P.t("cal.save")}</button></div><div class="msg" data-r="dmsg" hidden></div>` +
+      // pontările stau în coloana din dreapta, sub adăugare (acolo e loc liber pe fereastra minimă; 17.12);
+      // pe ferestre late (o singură coloană) `order` le păstrează imediat după valori, ca înainte
+      `<div class="cal-ivl" data-r="evs" data-scroll-ok>${evs}</div></div>`;
     q("detail").classList.add("open");
     // dacă nota nu încape în spațiul rămas (fereastră mică), se taie pe rânduri; textul întreg rămâne în tooltip
     requestAnimationFrame(() => { const n = q("sumN"); if (n && n.scrollHeight > n.clientHeight + 1) n.dataset.tip = savedNote; });
