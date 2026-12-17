@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Pontix · notificare</title>
+<style>
+/* Notificarea Pontix (decis 17.12): card în colțul din dreapta-jos, în tema aplicației, cu valoarea mare (Rajdhani) în culoarea stării.
+   Fereastra (app.py: Ui.toast) e fără margini, nu ia focusul; se închide singură după ~6 s (oprit cât ții mouse-ul pe ea); click = deschide Pontix. */
+@font-face { font-family:"Inter"; src:url("fonts/InterVariable.woff2") format("woff2"); font-weight:100 900; }
+@font-face { font-family:"Rajdhani"; src:url("fonts/Rajdhani-SemiBold.ttf"); font-weight:600; }
+:root { color-scheme:dark; --bg:#161a20; --surface:#1c2027; --line:#262b34; --line-2:#343a46; --text:#e8eaee; --muted:#8b92a0;
+  --accent:#7b97ff; --green:#6fcdb0; --orange:#dcb05a; --red:#ec8a82; --ease:cubic-bezier(.22,.8,.24,1);
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; margin:0; }
+html, body { height:100%; }
+body { font:14px/1.4 var(--font); -webkit-font-smoothing:antialiased; background:var(--bg); color:var(--text); user-select:none; overflow:hidden; cursor:pointer; }
+.t { position:absolute; inset:0; display:flex; align-items:center; gap:14px; padding:14px 40px 16px 16px; border:1px solid var(--line-2); border-left:0;
+     --c:var(--accent); --cbg:rgba(123,151,255,.12); --cline:rgba(123,151,255,.35); }
+.t.rest { --c:var(--orange); --cbg:rgba(220,176,90,.12); --cline:rgba(220,176,90,.35); }
+.t.work { --c:var(--green); --cbg:rgba(111,205,176,.12); --cline:rgba(111,205,176,.35); }
+.t.alert { --c:var(--red); --cbg:rgba(236,138,130,.12); --cline:rgba(236,138,130,.35); }
+.t::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--c); }
+.sq { width:52px; height:52px; flex:none; border-radius:16px; display:grid; place-items:center; background:var(--cbg); color:var(--c);
+      box-shadow:inset 0 0 0 1px var(--cline), 0 10px 30px -12px var(--c); }
+.sq svg { width:24px; height:24px; }
+.tx { min-width:0; flex:1; }
+.lbl { font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.2px; }
+.big { font:600 30px/1.05 "Rajdhani", var(--font); letter-spacing:.4px; font-variant-numeric:tabular-nums; margin-top:1px; color:var(--c); }
+.big:empty { display:none; }
+.sub { color:var(--muted); font-size:13px; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.sub b { color:var(--text); font-weight:600; }
+.big:empty + .sub { color:var(--text); font-size:14px; -webkit-line-clamp:3; }
+.x { position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:8px; border:0; background:transparent; color:var(--muted); display:grid; place-items:center; cursor:pointer; }
+.x:hover { background:var(--surface); color:var(--text); } .x svg { width:14px; height:14px; }
+.bar { position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--c); opacity:.55; transform-origin:left; }
+.t.run .bar { animation:bar var(--d, 6s) linear forwards; } body:hover .t.run .bar { animation-play-state:paused; }
+.t.in { animation:in .45s var(--ease) both; } .t.in .sq { animation:sq .6s .08s cubic-bezier(.3,1.5,.5,1) both; } .t.in .tx { animation:tx .5s .1s var(--ease) both; }
+.t.out { animation:out .25s ease forwards; }
+@keyframes in { from { opacity:0; transform:translateX(24px); } }
+@keyframes sq { from { opacity:0; transform:scale(.6); } }
+@keyframes tx { from { opacity:0; transform:translateX(8px); } }
+@keyframes out { to { opacity:0; transform:translateX(16px); } }
+@keyframes bar { to { transform:scaleX(0); } }
+body.blank .t { visibility:hidden; }
+@media (prefers-reduced-motion: reduce) { .t.in, .t.in .sq, .t.in .tx, .t.out { animation:none !important; } }
+</style>
+</head>
+<body class="blank">
+<div class="t" id="t">
+  <div class="sq" id="sq"></div>
+  <div class="tx"><div class="lbl" id="lbl"></div><div class="big" id="big"></div><div class="sub" id="sub"></div></div>
+  <button class="x" id="x" aria-label="Închide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <i class="bar"></i>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const api = () => window.pywebview.api;
+const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICONS = {
+  cup: sv('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3.5c0 1 .8 1.5.8 2.5M12 3.5c0 1 .8 1.5.8 2.5"/>'),
+  bag: sv('<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>'),
+  check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  alert: sv('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>'),
+  up: sv('<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/><path d="M5 20h14"/>'),
+  star: sv('<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'),
+  info: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>'),
+};
+let timer = null, left = 0, started = 0, hovering = false;
+function hideSoon() { clearTimeout(timer); const t = $("t"); t.classList.add("out"); setTimeout(() => { document.body.classList.add("blank"); try { api().toast_hide(); } catch (e) {} }, 240); }
+function arm(ms) { clearTimeout(timer); left = ms; started = Date.now(); timer = setTimeout(hideSoon, ms); }
+// d = {kind: rest|work|alert|info, icon, label, big, sub (poate avea <b>), ms}; chemat din app.py ÎNAINTE de afișarea ferestrei
+window.show = d => {
+  const t = $("t"), ms = d.ms || 6000;
+  t.className = "t " + (d.kind || "info");
+  $("sq").innerHTML = ICONS[d.icon] || ICONS.info;
+  $("lbl").textContent = d.label || "Pontix";
+  $("big").textContent = d.big || "";
+  $("sub").innerHTML = d.sub || "";
+  document.title = [d.label, d.big].filter(Boolean).join(" ");
+  t.style.setProperty("--d", ms + "ms");
+  document.body.classList.remove("blank");
+  void t.offsetWidth; t.classList.add("in", "run");
+  arm(ms);
+  return true;
+};
+document.body.addEventListener("mouseenter", () => { hovering = true; clearTimeout(timer); left = Math.max(1200, left - (Date.now() - started)); });
+document.body.addEventListener("mouseleave", () => { if (hovering) { hovering = false; arm(left); } });
+$("x").addEventListener("click", e => { e.stopPropagation(); hideSoon(); });
+document.body.addEventListener("click", () => { clearTimeout(timer); document.body.classList.add("blank"); try { api().toast_open(); } catch (e) {} });
+}
+</script>
+</body>
+</html>

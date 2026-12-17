@@ -131,6 +131,11 @@ RO = {
     "ntf.restNone": "Pauza de azi e consumată.",
     "ntf.leftWork": "Mai ai {l} · pleci la {e}.",
     "ntf.workDone": "Ai făcut orele de azi.",
+    # etichetele cardului de notificare Pontix (toast.html)
+    "ntf.lbl_restStart": "Pauză începută", "ntf.lbl_workStart": "Înapoi la lucru", "ntf.lbl_over": "Pauză depășită",
+    "ntf.over_sub": "În pauză {r} din {b} permise.", "ntf.lbl_done": "Ziua e completă", "ntf.lbl_break": "Pauza obligatorie",
+    "ntf.lbl_overtime": "Recuperare", "ntf.lbl_remind": "Memento", "ntf.lbl_day": "Final de zi", "ntf.lbl_server": "Server",
+    "ntf.lbl_update": "Actualizare", "ntf.lbl_hotkey": "Scurtătură",
     # --- raport CSV ---
     "csv.employee": "Angajat",
     "csv.head": "Data;Tip;Sosire;Plecare;Lucrat;Pauză;Țintă;Diferență",
@@ -254,6 +259,10 @@ EN = {
     "ntf.restNone": "Today's break is used up.",
     "ntf.leftWork": "{l} to go · you can leave at {e}.",
     "ntf.workDone": "You've done today's hours.",
+    "ntf.lbl_restStart": "Break started", "ntf.lbl_workStart": "Back to work", "ntf.lbl_over": "Break over the limit",
+    "ntf.over_sub": "On break {r} of the {b} allowed.", "ntf.lbl_done": "Day complete", "ntf.lbl_break": "Mandatory break",
+    "ntf.lbl_overtime": "Make-up hours", "ntf.lbl_remind": "Reminder", "ntf.lbl_day": "End of day", "ntf.lbl_server": "Server",
+    "ntf.lbl_update": "Update", "ntf.lbl_hotkey": "Shortcut",
     "csv.employee": "Employee",
     "csv.head": "Date;Type;Arrival;Departure;Worked;Break;Target;Difference",
     "csv.prior": "Before the app (until {d})",

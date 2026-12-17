@@ -7,6 +7,7 @@ Rulare:  pythonw app.py            (fără consolă)
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import sys
@@ -48,6 +49,7 @@ try:
     import i18n
     import idle
     import single
+    import toast
     from controller import Controller
     from core import REST, WORK, load_config, save_config
     from idle import IdleTracker
@@ -66,6 +68,7 @@ FOLDER = datadir.resolve(os.environ.get("PONTAJ_DATA"), bool(getattr(sys, "froze
 _BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "web"
 INDEX = Path(os.environ["PONTAJ_INDEX"]) if os.environ.get("PONTAJ_INDEX") else _BASE / "index.html"
 POPUP = Path(os.environ["PONTAJ_POPUP"]) if os.environ.get("PONTAJ_POPUP") else _BASE / "popup.html"
+TOAST = _BASE / "toast.html"
 REPORT = Path(os.environ["PONTAJ_REPORT"]) if os.environ.get("PONTAJ_REPORT") else _BASE / "report.html"
 REPO_URL = f"https://github.com/{REPO}"
 REPORT_PLACEHOLDER = "/*__REPORT_DATA__*/null"
@@ -313,6 +316,14 @@ class Api:
     def close_popup(self):
         self._ui.close_popup()
 
+    # ---- notificarea Pontix (toast.html) ----
+    def toast_hide(self):
+        self._ui.hide_toast()
+
+    def toast_open(self):
+        self._ui.hide_toast()
+        self._ui.show()
+
     def popup_toggle(self):
         r = self.toggle()
         self._ui.close_popup()
@@ -366,6 +377,17 @@ class Ui:
             height=POPUP_SIZE[1], resizable=False, on_top=True, hidden=True,
             background_color="#181c22", **self._popup_pos())
         self.popup.events.closing += self._on_popup_closing
+        # notificarea Pontix: tot o singură fereastră, „vizibilă” dar în afara ecranului (altfel WebView2 nu desenează);
+        # se mută în colț fără să ia focusul (toast.py). Fără buton în taskbar / Alt+Tab.
+        self.toast = webview.create_window(
+            "Pontix", url=str(TOAST), js_api=Api(self), width=toast.SIZE[0], height=toast.SIZE[1],
+            resizable=False, frameless=True, easy_drag=False, on_top=True, focus=False,
+            shadow=True, background_color="#161a20", x=toast.OFF, y=toast.OFF)
+        self._toast_hwnd = 0
+        self._toast_lock = threading.Lock()
+        self._fg_before = 0
+        self.toast.events.before_show += self._toast_prepare
+        self.toast.events.shown += self._toast_shown
         # textele meniului sunt funcții: se recitesc la fiecare deschidere, deci schimbarea limbii se vede imediat
         self.icon = pystray.Icon("pontix", make_icon(COLORS[None]), "Pontix", pystray.Menu(
             pystray.MenuItem(lambda item: self._t("tray.show"), lambda: self.show(), default=True),
@@ -431,7 +453,7 @@ class Ui:
             self.icon.stop()
         except Exception:
             log_error(traceback.format_exc())
-        for w in (self.popup, self.window):
+        for w in (self.toast, self.popup, self.window):
             try:
                 w.destroy()
             except Exception:
@@ -442,7 +464,7 @@ class Ui:
         if r.get("ok"):
             self.punch_feedback(r)
         if not r.get("ok"):
-            self.icon.notify(r.get("error", self._t("ntf.error")), "Pontix")
+            self.notify("alert", "alert", self._t("ntf.error"), sub=r.get("error") or self._t("ntf.error"))
             if r.get("need_setup"):
                 self.show()
         self.end_of_day(r)
@@ -451,12 +473,69 @@ class Ui:
     def end_of_day(self, r: dict) -> None:
         """Pauză după ≥ 7:45 lucrate: notificare cu bilanțul zilei + „Seară bună / Weekend / Concediu plăcut”."""
         # + serverul s-a resetat azi (lucrat 0:00 de 2 ori): o singură notificare pe zi, orele rămân cele din Pontix
-        for k in ("server_reset", "end_of_day"):
-            if r.get("ok") and r.get(k):
-                try:
-                    self.icon.notify(r[k], "Pontix")
-                except Exception:
-                    log_error(traceback.format_exc())
+        if r.get("ok") and r.get("server_reset"):
+            self.notify("info", "info", self._t("ntf.lbl_server"), sub=r["server_reset"])
+        if r.get("ok") and r.get("end_of_day"):
+            s = r.get("state") or {}
+            self.notify("work", "star", self._t("ntf.lbl_day"), self._hm(s.get("worked_s")), r["end_of_day"])
+
+    # ---- notificări: cardul Pontix + notificarea Windows (rămâne în Centrul de notificări) ----
+    @staticmethod
+    def _hm(sec) -> str:
+        sec = max(0, int(sec or 0))
+        return f"{sec // 3600}:{sec % 3600 // 60:02d}"
+
+    def notify(self, kind: str, icon: str, label: str, big: str = "", sub: str = "", *,
+               sub_html: bool = False, plain: str | None = None) -> None:
+        """kind: work (verde) / rest (portocaliu) / alert (roșu) / info (albastru); big = valoarea mare (ora, durata).
+        Nu blochează: rulează pe un fir separat. Notificarea Windows vine după ce cardul a dispărut (altfel cele două
+        s-ar suprapune în colț); dacă cardul nu poate fi arătat, notificarea Windows pleacă imediat."""
+        if self.quitting:
+            return
+        data = toast.payload(kind, icon, label, big, sub, sub_html)
+        body = plain if plain is not None else sub
+        title = f"{label} · {big}" if big else label
+        threading.Thread(target=self._notify_run, args=(data, title, body or label), daemon=True).start()
+
+    def _win_notify(self, body: str, title: str) -> None:
+        if self.quitting:
+            return
+        try:
+            self.icon.notify(body, title)
+        except Exception:
+            log_error(traceback.format_exc())
+
+    def _notify_run(self, data: dict, title: str, body: str) -> None:
+        shown = False
+        with self._toast_lock:                     # mai multe deodată: fiecare rămâne măcar 2,5 s, ultimul tot timpul
+            try:
+                if not self._toast_hwnd:
+                    self._toast_hwnd = toast.hwnd_of(self.toast)
+                    toast.prepare(self._toast_hwnd)
+                if self._toast_hwnd and self.toast.evaluate_js(toast.js_call(data)):
+                    shown = toast.show_noactivate(self._toast_hwnd)
+            except Exception:
+                log_error(traceback.format_exc())
+            if shown:
+                threading.Timer(data["ms"] / 1000 + 0.8, self._win_notify, args=(body, title)).start()
+                time.sleep(2.5)
+        if not shown:
+            self._win_notify(body, title)
+
+    def hide_toast(self) -> None:
+        toast.hide(self._toast_hwnd)
+
+    def _toast_prepare(self) -> None:
+        self._toast_hwnd = toast.hwnd_of(self.toast)
+        toast.prepare(self._toast_hwnd)
+
+    def _toast_shown(self) -> None:
+        """La pornire pywebview activează fereastra (în afara ecranului): focusul se dă înapoi
+        ferestrei principale (dacă e afișată) sau programului care îl avea înainte."""
+        back = self._fg_before
+        if self.window_visible:
+            back = toast.hwnd_of(self.window) or back
+        toast.give_focus_back(self._toast_hwnd, back)
 
     # ---- popup pauză ----
     @staticmethod
@@ -525,10 +604,8 @@ class Ui:
                 self.hotkey = hk
             else:
                 log_error(f"Scurtătura {hotkey.DEFAULT_LABEL} nu a putut fi înregistrată (probabil o folosește alt program).")
-                try:
-                    self.icon.notify(self._t("ntf.hotkey", k=hotkey.DEFAULT_LABEL), "Pontix")
-                except Exception:
-                    pass
+                self.notify("alert", "alert", self._t("ntf.lbl_hotkey"), hotkey.DEFAULT_LABEL,
+                            self._t("ntf.hotkey", k=hotkey.DEFAULT_LABEL))
         elif not want and self.hotkey is not None:
             self.hotkey.stop()
             self.hotkey = None
@@ -550,20 +627,18 @@ class Ui:
         """Notificare Windows după orice pontare reușită (buton din Azi, tray, Ctrl+Alt+Shift+P):
         „Pauză începută la 13:42 / Ai 0:28 de pauză rămasă” sau „Lucrezi din 14:10 / Mai ai 3:49 · pleci la 16:56”."""
         s = r.get("state") or {}
-        hm = lambda x: f"{int(x) // 3600}:{int(x) % 3600 // 60:02d}"
+        hm, b = self._hm, (lambda x: f"<b>{x}</b>")
         t = datetime.now().strftime("%H:%M")
         if s.get("status") == REST:
             left = max(0, int(s.get("break_s", 0)) - int(s.get("rested_s", 0)))
-            title = self._t("ntf.doneRest", t=t)
             body = self._t("ntf.leftRest", l=hm(left)) if left > 0 else self._t("ntf.restNone")
+            rich = self._t("ntf.leftRest", l=b(hm(left))) if left > 0 else html.escape(body)
+            self.notify("rest", "cup", self._t("ntf.lbl_restStart"), t, rich, sub_html=True, plain=body)
         else:
-            title = self._t("ntf.doneWork", t=t)
             wl, est = int(s.get("work_left_s") or 0), s.get("est") or ""
             body = self._t("ntf.leftWork", l=hm(wl), e=est) if wl > 0 and est else self._t("ntf.workDone")
-        try:
-            self.icon.notify(body, title)
-        except Exception:
-            log_error(traceback.format_exc())
+            rich = self._t("ntf.leftWork", l=b(hm(wl)), e=b(html.escape(est))) if wl > 0 and est else html.escape(body)
+            self.notify("work", "bag", self._t("ntf.lbl_workStart"), t, rich, sub_html=True, plain=body)
 
     def finish_confirm(self) -> None:
         self.popup_mode = "pause"
@@ -630,23 +705,36 @@ class Ui:
         today = date.today()
         if s["rest_over"] and not s["pause_popup"] and (today, "pauza") not in self.notified:
             self.notified.add((today, "pauza"))
-            self.icon.notify(self._t("ntf.pause_over"), "Pontix")
+            self.notify("alert", "cup", self._t("ntf.lbl_over"), "+" + self._hm(s["rested_s"] - s["break_s"]),
+                        self._t("ntf.over_sub", r=self._hm(s["rested_s"]), b=self._hm(s["break_s"])))
         if st == WORK and (today, "8h") not in self.notified:
             done = self.c.take_done_message(datetime.now())     # o dată pe zi; "" în zile libere / sub 8 h
             if done:
                 self.notified.add((today, "8h"))
-                self.icon.notify(done, "Pontix")
+                self.notify("work", "check", self._t("ntf.lbl_done"), self._hm(s["worked_s"]), done)
         if st == WORK:
             warn = self.c.take_break_message(datetime.now())    # o dată pe zi, la 7 h lucrate fără pauza completă
             if warn:
-                self.icon.notify(warn, "Pontix")
+                self.notify("rest", "cup", self._t("ntf.lbl_break"), self._hm(s["pause_left_s"]), warn)
         for msg in self.c.take_over_messages(datetime.now()):   # +1 h, +2 h… recuperat azi; „Ești la zi!”
-            self.icon.notify(msg, "Pontix")
-        msgs = {"late": self._t("ntf.late"), "start": self._t("ntf.start"), "end": self._t("ntf.end"), "break": ""}
+            self.notify("work", "star", self._t("ntf.lbl_overtime"), sub=msg)
         for key in self.c.due_reminders(datetime.now()):
             if (today, key) not in self.notified:
                 self.notified.add((today, key))
-                self.icon.notify(self.c.break_left_text(datetime.now()) if key == "break" else msgs[key], "Pontix")
+                self._reminder(key, s)
+
+    def _reminder(self, key: str, s: dict) -> None:
+        """Mementourile zilei, fiecare cu valoarea lui mare: ora acum / lucrat azi / pauza rămasă."""
+        now = datetime.now()
+        lbl = self._t("ntf.lbl_remind")
+        if key == "break":
+            self.notify("rest", "cup", self._t("ntf.lbl_break"), self._hm(s["pause_left_s"]), self.c.break_left_text(now))
+        elif key == "late":
+            self.notify("alert", "clock", lbl, now.strftime("%H:%M"), self._t("ntf.late"))
+        elif key == "start":
+            self.notify("info", "clock", lbl, now.strftime("%H:%M"), self._t("ntf.start"))
+        elif key == "end":
+            self.notify("work", "bag", lbl, self._hm(s["worked_s"]), self._t("ntf.end"))
 
     def _loop(self) -> None:
         while not self.quitting:
@@ -705,10 +793,7 @@ class Ui:
                 return
             save_config(self.c.folder, self.c.cfg)
         if old != VERSION:
-            try:
-                self.icon.notify(self._t("ntf.updated", v=VERSION), "Pontix")
-            except Exception:
-                log_error(traceback.format_exc())
+            self.notify("info", "up", self._t("ntf.lbl_update"), "v" + VERSION, self._t("ntf.updated", v=VERSION))
 
     def _update_loop(self) -> None:
         """Fir de fundal: prima verificare după ~60 s; apoi la 5 min se uită dacă a trecut o oră de la ultima verificare
@@ -732,7 +817,7 @@ class Ui:
                     return
                 note = self.updates.take_update_notice(datetime.now())
                 if note:
-                    self.icon.notify(note, "Pontix")
+                    self.notify("info", "up", self._t("ntf.lbl_update"), sub=note)
             except Exception:
                 log_error(traceback.format_exc())
 
@@ -741,6 +826,7 @@ class Ui:
         self.apply_hotkey()
         threading.Thread(target=self._loop, daemon=True).start()
         threading.Thread(target=self._update_loop, daemon=True).start()
+        self._fg_before = toast.foreground()
         webview.start()
         self.quitting = True
         if self.hotkey is not None:
