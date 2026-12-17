@@ -647,6 +647,7 @@ DEFAULT_CONFIG = {
     "break_warn_on": True,      # notificare după break_warn_min lucrate dacă pauza obligatorie nu e luată complet ("Mai ai X minute de pauză")
     "break_warn_min": 420,      # 7:00
     "over_notify_on": True,     # notificare la fiecare oră recuperată azi + „Ești la zi!” când totalul ajunge la 0
+    "notify_style": "pontix",   # notificări: "pontix" (cardul din colț) / "windows" (notificarea Windows) / "off" (decis 17.12.2026)
     "hotkey_on": True,          # scurtătură globală Ctrl+Alt+Shift+P → popup „Pontezi acum?" (confirmare Da/Nu)
     "update_check": True,       # verificare zilnică de actualizări (GitHub Releases)
     "frames": True,             # chenare la plăci (False = plăci transparente, fără fundal și margine)

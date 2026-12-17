@@ -14,6 +14,8 @@ from typing import Callable
 
 import datadir
 from i18n import LANGS, dur as _dur_text, month_name, norm_lang, tr, weekday
+
+NOTIFY_STYLES = ("pontix", "windows", "off")      # cum apar notificările: cardul Pontix / Windows / deloc
 from version import APP, VERSION
 from core import (REST, WORK, DAY_OFF_KINDS, TARGET, CurlError, Store, balance, day_cell,
                   day_segments, default_start, default_week_targets, vacation_summary, estimated_departure, fmt, fmt_hm, load_config, mask_url,
@@ -523,7 +525,7 @@ class Controller:
             "carry_in_min": int(c["carry_in_min"]), "start_date": c["start_date"],
             "autostart": bool(c["autostart"]), "pause_popup": bool(c["pause_popup"]), "hotkey_on": bool(c.get("hotkey_on", True)),
             "update_check": bool(c.get("update_check", True)), "version": VERSION, "app_name": APP,
-            "frames": bool(c.get("frames", True)),
+            "frames": bool(c.get("frames", True)), "notify_style": c.get("notify_style", "pontix"),
             "popup_repeat_min": int(c["popup_repeat_min"]), "dry_run": bool(c["dry_run"]),
             "forced_dry": self.force_dry, "lang": self.lang,
         }
@@ -645,6 +647,10 @@ class Controller:
             if lang not in LANGS:
                 return {"ok": False, "error": self._t("err.lang")}
             new["lang"] = lang
+            ns = p.get("notify_style", new.get("notify_style", "pontix"))
+            if ns not in NOTIFY_STYLES:
+                raise ValueError(ns)
+            new["notify_style"] = ns
             new.update(target_min=target_min, break_min=break_min, popup_repeat_min=repeat,
                        carry_in_min=int(p["carry_in_min"]), start_date=start,
                        autostart=bool(p["autostart"]), pause_popup=bool(p["pause_popup"]), hotkey_on=bool(p.get("hotkey_on", new.get("hotkey_on", True))),

@@ -94,6 +94,7 @@
         <section class="setpane" data-sec="mementouri" hidden>
           ${head("mementouri")}
           <div class="sgroup">
+            ${row("set.ntf", "set.ntf.hint", `<div class="ctl"><div class="seg" id="sNtf">${["pontix", "windows", "off"].map(k => `<button type="button" data-n="${k}">${P.t("set.ntf." + k)}</button>`).join("")}</div></div>`)}
             ${row("set.rs", "set.rs.hint", `<div class="ctl"><input class="in-t num" id="sRsTime" maxlength="5" placeholder="09:30">${sw("sRsOn")}</div>`)}
             ${row("set.re", "set.re.hint", `<div class="ctl"><input class="in-t num" id="sReTime" maxlength="5" placeholder="19:00">${sw("sReOn")}</div>`)}
             ${row("set.rb", "set.rb.hint", `<div class="ctl"><input class="in-t num" id="sRbTime" maxlength="5" placeholder="13:00">${sw("sRbOn")}</div>`)}
@@ -127,6 +128,7 @@
     side = P.ui.side(SECS(), cur, id => P.nav("settings/" + id));
     root.querySelector(".setlayout").prepend(side.el);
     carrySet = carryCtl($("sCarry"));
+    $("sNtf").querySelectorAll("button").forEach(b => b.onclick = () => ntfSet(b.dataset.n));
     $("pUntil").onblur = async () => {
       const m = $("pMonth").value.trim(), u = $("pUntil").value.trim(); if (!m || !u) return;
       const r = await P.api().prior_suggest(m, u); if (r.ok) $("pTarget").placeholder = `${minToHm(r.target_min)} (din calendar)`;
@@ -201,6 +203,10 @@
     box.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { await P.api().delete_prior(b.dataset.d); await loadPrior(); P.changed(); P.toast(P.t("set.prior.deleted")); });
   }
 
+  /* notificări: exact una dintre Pontix / Windows / Oprit */
+  let ntf = "pontix";
+  function ntfSet(k) { ntf = k; $("sNtf").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.n === k)); }
+
   async function load() {
     const s = await P.api().settings();
     (s.week_target_h || [8, 8, 8, 8, 8, 0, 0]).forEach((h, i) => $("sWk" + i).value = h);
@@ -213,7 +219,7 @@
     $("sReOn").checked = !!s.remind_end_on; $("sReTime").value = s.remind_end || "";
     $("sAuto").checked = s.autostart_real !== null && s.autostart_real !== undefined ? s.autostart_real : s.autostart;
     $("sPopup").checked = s.pause_popup; $("sHot").checked = s.hotkey_on !== false; $("sDry").checked = s.dry_run;
-    $("sUpd").checked = s.update_check !== false; $("sFrames").checked = s.frames !== false; updLoad(s);
+    $("sUpd").checked = s.update_check !== false; $("sFrames").checked = s.frames !== false; ntfSet(s.notify_style || "pontix"); updLoad(s);
     $("sDry").disabled = s.forced_dry; if (s.forced_dry) $("sDry").checked = true;
     $("curCfg").textContent = s.has_url
       ? `${s.method} ${s.url_masked} · ${hdrTxt(s.headers_n)}${s.has_body ? P.t("set.withBody") : ""}`
@@ -233,7 +239,7 @@
       remind_end_on: $("sReOn").checked, remind_end: $("sReTime").value.trim(),
       employee_name: $("sName").value.trim(), work_start: $("sWorkStart").value.trim(), remind_break_on: $("sRbOn").checked, remind_break: $("sRbTime").value.trim(),
       remind_done_on: $("sDoneOn").checked, end_day_on: $("sEodOn").checked, over_notify_on: $("sOverOn").checked, break_warn_on: $("sBrkOn").checked,
-      autostart: $("sAuto").checked, pause_popup: $("sPopup").checked, hotkey_on: $("sHot").checked, update_check: $("sUpd").checked, frames: $("sFrames").checked, dry_run: $("sDry").checked });
+      autostart: $("sAuto").checked, pause_popup: $("sPopup").checked, hotkey_on: $("sHot").checked, update_check: $("sUpd").checked, frames: $("sFrames").checked, notify_style: ntf, dry_run: $("sDry").checked });
     const e = $("setMsg"); e.className = "msg neg";
     if (!r.ok) { e.textContent = r.error; return; }
     e.textContent = ""; P.toast(r.warning || P.t("set.saved"));     // confirmarea e doar toast-ul care dispare

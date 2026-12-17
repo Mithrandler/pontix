@@ -464,7 +464,7 @@ class Ui:
         if r.get("ok"):
             self.punch_feedback(r)
         if not r.get("ok"):
-            self.notify("alert", "alert", self._t("ntf.error"), sub=r.get("error") or self._t("ntf.error"))
+            self.notify("alert", "alert", self._t("ntf.error"), sub=r.get("error") or self._t("ntf.error"), important=True)
             if r.get("need_setup"):
                 self.show()
         self.end_of_day(r)
@@ -486,15 +486,21 @@ class Ui:
         return f"{sec // 3600}:{sec % 3600 // 60:02d}"
 
     def notify(self, kind: str, icon: str, label: str, big: str = "", sub: str = "", *,
-               sub_html: bool = False, plain: str | None = None) -> None:
+               sub_html: bool = False, plain: str | None = None, important: bool = False) -> None:
         """kind: work (verde) / rest (portocaliu) / alert (roșu) / info (albastru); big = valoarea mare (ora, durata).
-        Nu blochează: rulează pe un fir separat. Notificarea Windows vine după ce cardul a dispărut (altfel cele două
-        s-ar suprapune în colț); dacă cardul nu poate fi arătat, notificarea Windows pleacă imediat."""
-        if self.quitting:
+        Nu blochează: rulează pe un fir separat. Apare UNA singură, după setarea notify_style (pontix / windows / off);
+        dacă cardul Pontix nu poate fi arătat, pleacă în locul lui notificarea Windows."""
+        style = self.c.cfg.get("notify_style", "pontix")       # Setări › Mementouri › Notificări (una singură, sau deloc)
+        if style == "off" and important:                       # pontare eșuată: se arată oricum, altfel trece neobservată
+            style = "pontix"
+        if self.quitting or style == "off":
             return
-        data = toast.payload(kind, icon, label, big, sub, sub_html)
         body = plain if plain is not None else sub
         title = f"{label} · {big}" if big else label
+        if style == "windows":
+            threading.Thread(target=self._win_notify, args=(body or label, title), daemon=True).start()
+            return
+        data = toast.payload(kind, icon, label, big, sub, sub_html)
         threading.Thread(target=self._notify_run, args=(data, title, body or label), daemon=True).start()
 
     def _win_notify(self, body: str, title: str) -> None:
@@ -517,9 +523,8 @@ class Ui:
             except Exception:
                 log_error(traceback.format_exc())
             if shown:
-                threading.Timer(data["ms"] / 1000 + 0.8, self._win_notify, args=(body, title)).start()
                 time.sleep(2.5)
-        if not shown:
+        if not shown:                              # cardul n-a putut fi arătat: măcar notificarea Windows
             self._win_notify(body, title)
 
     def hide_toast(self) -> None:

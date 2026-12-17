@@ -178,6 +178,16 @@ def test_save_settings_rejects_invalid(tmp_path, bad):
     assert not r["ok"] and c.cfg == before
 
 
+def test_notify_style_default_save_and_reject(tmp_path):
+    c = make(tmp_path, None)
+    assert c.settings()["notify_style"] == "pontix"                 # implicit: cardul Pontix, doar unul
+    assert c.save_settings({**FORM, "notify_style": "windows"})["ok"]
+    assert load_config(tmp_path)["notify_style"] == "windows" and c.settings()["notify_style"] == "windows"
+    assert c.save_settings({**FORM, "notify_style": "off"})["ok"] and c.cfg["notify_style"] == "off"
+    r = c.save_settings({**FORM, "notify_style": "ambele"})
+    assert not r["ok"] and c.cfg["notify_style"] == "off"
+
+
 def test_http_send_uses_config(tmp_path, monkeypatch):
     import requests
     seen = {}
