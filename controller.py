@@ -18,7 +18,7 @@ from version import APP, VERSION
 from core import (REST, WORK, DAY_OFF_KINDS, TARGET, CurlError, Store, balance, day_cell,
                   day_segments, default_start, default_week_targets, vacation_summary, estimated_departure, fmt, fmt_hm, load_config, mask_url,
                   Prior, month_report, parse_curl, parse_server_state, parse_server_times, parse_server_user,
-                  report_csv, save_config, schedule_text, summarize_day, ro_holiday_names, vacation_accrued)
+                  reconcile_external, report_csv, save_config, schedule_text, summarize_day, ro_holiday_names, vacation_accrued)
 
 LABELS = {WORK: "WORKING", REST: "RESTING"}      # valorile serverului (afișarea: Controller.label(), tradusă)
 _AUTO = object()      # „construiește POST-ul din config"
@@ -334,6 +334,13 @@ class Controller:
                     if server != local_kind:
                         note = self._t("note.server_state", state=self.label(server))
                     times = parse_server_times(body)
+                    if server != local_kind and times:
+                        # comutare făcută din afara aplicației (scriptul firmei): o adăugăm la ora dedusă din totalurile serverului
+                        tx = reconcile_external(self.store, now, server, times, self.break_td)
+                        if tx is not None:
+                            self.store.add_event(tx, local_kind)
+                            what = self._t("note.kind_rest" if local_kind == REST else "note.kind_work")
+                            note = (note + " " if note else "") + self._t("note.server_synced", what=what, t=tx.strftime("%H:%M"))
                     if times:
                         note = (note + " " if note else "") + self._t("note.server_times", w=fmt(times[0]), r=fmt(times[1]))
                         reset_msg = self._check_server_reset(now, times[0])

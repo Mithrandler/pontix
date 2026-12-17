@@ -384,3 +384,17 @@ def test_day_without_target_deducts_nothing(tmp_path):
     s.add_event(dt(sat, 12), REST)
     r = summarize_day(s, sat, dt(date(2026, 11, 29), 9))
     assert r.target == timedelta() and r.worked == timedelta(hours=3) and r.diff == timedelta(hours=3)
+
+
+def test_reconcile_external():
+    from core import reconcile_external
+    s = Store(Path("."))
+    s.events = [(datetime(2026, 11, 25, 9, 0), WORK)]
+    now = datetime(2026, 11, 25, 10, 5)
+    h = lambda a, b: (timedelta(minutes=a), timedelta(minutes=b))
+    assert reconcile_external(s, now, WORK, h(60, 5), timedelta(minutes=30)) == datetime(2026, 11, 25, 10, 0)
+    assert reconcile_external(s, now, REST, h(65, 0), timedelta(minutes=30)) is None      # server la fel cu local
+    assert reconcile_external(s, now, WORK, None, timedelta(minutes=30)) is None
+    assert reconcile_external(s, now, WORK, h(0, 5), timedelta(minutes=30)) is None       # server resetat
+    assert reconcile_external(s, now, WORK, h(60, 0), timedelta(minutes=30)) is None      # delta 0
+    assert reconcile_external(s, now, WORK, h(60, 200), timedelta(minutes=30)) is None    # ar cădea înainte de ultimul eveniment: nu inventăm

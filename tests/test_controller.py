@@ -502,3 +502,35 @@ def test_mark_idle_as_rest(tmp_path):
     c.lock_month(2026, 11)
     assert not c.mark_idle_as_rest(datetime(2026, 11, 25, 11), datetime(2026, 11, 25, 11, 5))["ok"]
     assert len(c.store.events) == 3
+
+
+def _srv(kind, w, r):
+    return f"{kind}\n* Time worked: {w}\n* Time rested: {r}\n"
+
+
+def test_external_pause_reconciled(tmp_path):
+    # pauză făcută din script la 10:00; apăsat în aplicație la 10:05 -> serverul zice WORKING
+    c = make(tmp_path, None, now=datetime(2026, 11, 25, 10, 5))
+    c.add_event("2026-11-25T09:00:00", WORK)
+    c._post = lambda: _srv("WORKING", "01:00:00", "00:05:00")
+    r = c.toggle()
+    assert r["ok"] and "pontare făcută din afara aplicației (pauză la 10:00)" in r["note"]
+    assert [(t.strftime("%H:%M"), k) for t, k in c.store.events] == [("09:00", WORK), ("10:00", REST), ("10:05", WORK)]
+
+
+def test_external_resume_reconciled(tmp_path):
+    c = make(tmp_path, None, now=datetime(2026, 11, 25, 12, 20))
+    c.add_event("2026-11-25T09:00:00", WORK)
+    c.add_event("2026-11-25T12:00:00", REST)
+    c._post = lambda: _srv("RESTING", "03:20:00", "00:00:00")      # lucrat 3:00 local + 20 min din script
+    r = c.toggle()
+    assert r["ok"]
+    # delta 20 min → 12:00, dar limitat la ultimul eveniment + 1 s
+    assert [(t.strftime("%H:%M:%S"), k) for t, k in c.store.events][-3:] == [("12:00:00", REST), ("12:00:01", WORK), ("12:20:00", REST)]
+
+
+def test_no_times_no_insertion(tmp_path):
+    c = make(tmp_path, None, now=datetime(2026, 11, 25, 10, 5))
+    c.add_event("2026-11-25T09:00:00", WORK)
+    c._post = lambda: "WORKING\n* User: Ion"
+    assert c.toggle()["ok"] and len(c.store.events) == 2 and c.store.events[-1][1] == WORK

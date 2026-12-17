@@ -298,6 +298,31 @@ def summarize_day(store: Store, d: date, now: datetime) -> DaySummary:
     return DaySummary(d, arrival, departure, max(timedelta(), net), rested, target, work, net)
 
 
+def reconcile_external(store: Store, now: datetime, server_kind: str,
+                       times: tuple[timedelta, timedelta] | None, break_td: timedelta | None = None) -> datetime | None:
+    """Ora unei comutări făcute din afara aplicației (ex. scriptul firmei), dedusă din totalurile serverului.
+    Evenimentul lipsit are tipul pe care l-ar fi produs aplicația (next_kind). Se folosesc sumele BRUTE
+    (work_raw / rested): serverul numără timpul pe stări, fără regula pauzei incluse din `worked`."""
+    local_kind = store.next_kind(now)
+    if times is None or server_kind == local_kind:
+        return None
+    today = [e for e in store.events if e[0].date() == now.date()]
+    if not today:
+        return None
+    if times[0] < timedelta(minutes=1):     # server resetat: nu avem pe ce ne baza
+        return None
+    s = summarize_day(store, now.date(), now)
+    delta = (times[1] - s.rested) if local_kind == REST else (times[0] - s.work_raw)
+    if delta <= timedelta():
+        return None
+    lo, hi = today[-1][0] + timedelta(seconds=1), now - timedelta(seconds=1)
+    # ora dedusă trebuie să cadă după ultimul eveniment local (toleranță 1 min); altfel diferența are altă cauză
+    # (ex. pontări lipsă de mai devreme) și nu inventăm un eveniment
+    if lo > hi or now - delta < lo - timedelta(minutes=1):
+        return None
+    return min(max(now - delta, lo), hi).replace(microsecond=0)
+
+
 @dataclass
 class Segment:
     start: datetime

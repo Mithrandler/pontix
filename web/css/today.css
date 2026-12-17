@@ -12,6 +12,9 @@
 .sclock { width: 100%; box-sizing: border-box; flex: none; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
           justify-items: center; align-items: center; gap: 0; padding: 10px 6px; container-type: inline-size;
           border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface-2); --lab: var(--muted); }
+.sclock { transition: border-color .25s, box-shadow .25s; }
+/* hover pe tot cardul (și cu chenare active); animația .glow rulează peste, apoi hover-ul rămâne */
+.sclock.can:hover { border-color: var(--green-solid); box-shadow: 0 0 18px -8px var(--green-solid); }
 .sclock[data-st="WORK"] { --lab: var(--green); } .sclock[data-st="REST"] { --lab: var(--orange); } .sclock[data-st="none"] { --lab: var(--accent); }
 .sclock .sc-sep { width: 1px; margin: 8px 0; align-self: stretch; justify-self: stretch; background: var(--line-2); }
 .sclock .miner, .sclock .smith { max-width: 100%; }
