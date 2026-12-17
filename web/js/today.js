@@ -8,7 +8,7 @@
 
   /* chenarele din ceas: potrivite pe text (getBBox + 9 unități), centrate pe x=100, max 84 unități; textul mare se micșorează până încape.
      La ecran ascuns getBBox dă 0 → întoarce false și se reîncearcă la următorul paint. */
-  const BOX_MAX = 84, BOX_PAD = 9;
+  const BOX_MAX = 98, BOX_PAD = 10;      /* eticheta stării (LUCREZI / ÎN PAUZĂ): mărită 17.12 */
   const TM_DIGIT = 10.6, TM_COLON = 5.6, TM_PAD = 7, TM_BOX_MAX = 96;   /* cronometru: lățimea fixă a unei cifre / a lui „:” (unități SVG) */
   function fit(t, rect, meas, cy, h, base) {
     t.style.fontSize = meas.style.fontSize = "";
@@ -36,7 +36,7 @@
               <circle class="face" cx="100" cy="100" r="83"/>
               <g data-r="ticks"></g>
               <g class="datewin"><rect x="134" y="86" width="28" height="28" rx="5"/><text class="dmo" data-r="dateMo" x="148" y="93.5"></text><text class="dday" data-r="dateDay" x="148" y="105.5"></text></g>
-              <g class="datewin lbwin"><rect data-r="lbR" x="64" y="62" width="72" height="16" rx="5"/><text data-r="statusText" x="100" y="70"></text></g>
+              <g class="datewin lbwin"><rect data-r="lbR" x="58" y="57.5" width="84" height="21" rx="6"/><text data-r="statusText" x="100" y="68"></text></g>
               <g class="datewin tmwin"><rect data-r="tmR" x="62" y="117" width="76" height="28" rx="6"/><text data-r="worked" x="100" y="131"></text></g>
               <g data-r="hH"><path class="hd o" d="M97 108 L97 62 L100 50 L103 62 L103 108 Z"/><rect class="hd lume" x="98.6" y="64" width="2.8" height="28"/></g>
               <g data-r="hM"><path class="hd o" d="M97.5 108 L97.5 34 L100 24 L102.5 34 L102.5 108 Z"/><rect class="hd lume" x="99" y="36" width="2" height="52"/></g>
@@ -179,7 +179,7 @@
     // starea în ceas; la overtime „+H:MM” (accent) după etichetă, cu secundele exacte în tooltip
     const lb = r("statusText"), lbHtml = P.fmt.esc(s.label || "") + (over ? ` <tspan class="ot">+${P.fmt.esc(fh(overS))}<title>+${P.fmt.esc(P.fmt.fhs(overS))}</title></tspan>` : "");
     if (lb.innerHTML !== lbHtml) { lb.innerHTML = lbHtml; paint.lbFit = false; }
-    if (!paint.lbFit) paint.lbFit = fit(lb, r("lbR"), lb, 70, 16, 8.5);
+    if (!paint.lbFit) paint.lbFit = fit(lb, r("lbR"), lb, 68, 21, 11.5);
     const b = r("toggle"), cd = s.configured ? s.cooldown_s : 0;
     b.disabled = P.busy || cd > 0;
     // butonul rotund: pauză (⏸) cât lucrezi, ▶ în pauză / fără pontări; în cooldown arată numărătoarea inversă în locul etichetei

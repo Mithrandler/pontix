@@ -119,7 +119,7 @@
 /* ceas: starea (între 10 și 2) și cronometrul (între 8 și 4) în chenare ca data; culoarea urmează starea */
 .clock { --lab: var(--muted); --face: #dfe3ec; }
 .clock[data-st="WORK"] { --lab: var(--green); --face: #d9fff1; } .clock[data-st="REST"] { --lab: var(--orange); --face: #fff1d0; } .clock[data-st="none"] { --lab: var(--accent); }
-.clock .lbwin text { font: 700 8.5px var(--font); letter-spacing: 1.4px; text-transform: uppercase; fill: var(--lab); transition: fill .5s; }
+.clock .lbwin text { font: 700 11.5px var(--font); letter-spacing: 1.6px; text-transform: uppercase; fill: var(--lab); transition: fill .5s; }
 .clock .lbwin text tspan.ot { fill: var(--accent); letter-spacing: .4px; }
 .clock .tmwin text { font: 600 19px "Rajdhani", var(--font); letter-spacing: .3px; fill: var(--face); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; transition: fill .5s; }
 .clock .tmwin text tspan.s { fill: var(--muted); }   /* secundele: aceeași mărime, culoare mai închisă */
