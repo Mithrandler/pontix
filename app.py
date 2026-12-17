@@ -48,6 +48,7 @@ try:
     import hotkey
     import i18n
     import idle
+    import memtrim
     import single
     import toast
     from controller import Controller
@@ -371,6 +372,7 @@ class Ui:
             width=MIN_SIZE[0], height=MIN_SIZE[1], min_size=MIN_SIZE,   # pornește la dimensiunea minimă (17.12) background_color="#f4f5f7",
             hidden=START_HIDDEN)
         self.window.events.closing += self._on_closing
+        self.window.events.loaded += lambda: self._trim_later(self.window, lambda: not self.window_visible)
         # Popup-ul se creează O SINGURĂ DATĂ, ascuns, și apoi doar se arată/ascunde.
         # (Ferestrele create după ce prima a fost distrusă rămâneau fără punte JS.)
         self.popup = webview.create_window(
@@ -378,6 +380,7 @@ class Ui:
             height=POPUP_SIZE[1], resizable=False, on_top=True, hidden=True,
             background_color="#181c22", **self._popup_pos())
         self.popup.events.closing += self._on_popup_closing
+        self.popup.events.loaded += lambda: self._trim_later(self.popup, lambda: not self.popup_visible)
         # notificarea Pontix: tot o singură fereastră, „vizibilă” dar în afara ecranului (altfel WebView2 nu desenează);
         # se mută în colț fără să ia focusul (toast.py). Fără buton în taskbar / Alt+Tab.
         self.toast = webview.create_window(
@@ -389,6 +392,7 @@ class Ui:
         self._fg_before = 0
         self.toast.events.before_show += self._toast_prepare
         self.toast.events.shown += self._toast_shown
+        self.toast.events.loaded += lambda: self._trim_later(self.toast, lambda: not toast.is_shown(self._toast_hwnd))
         # textele meniului sunt funcții: se recitesc la fiecare deschidere, deci schimbarea limbii se vede imediat
         self.icon = pystray.Icon("pontix", make_icon(COLORS[None]), "Pontix", pystray.Menu(
             pystray.MenuItem(lambda item: self._t("tray.show"), lambda: self.show(), default=True),
@@ -436,9 +440,20 @@ class Ui:
             return True
         self.window.hide()
         self.window_visible = False
+        self._trim_later(self.window, lambda: not self.window_visible)
         return False
 
+    def _trim_later(self, w, still_hidden, delay: float = 3.0) -> None:
+        """Fereastra ascunsă: WebView2 eliberează memoria și pagina e suspendată (memtrim), dacă e tot ascunsă peste `delay` s."""
+        def run():
+            if still_hidden() and not self.quitting:
+                memtrim.low(w)
+        t = threading.Timer(delay, run)
+        t.daemon = True
+        t.start()
+
     def show(self) -> None:
+        memtrim.normal(self.window)
         self.window.show()
         self.window.restore()
         self.window_visible = True
@@ -519,6 +534,7 @@ class Ui:
                 if not self._toast_hwnd:
                     self._toast_hwnd = toast.hwnd_of(self.toast)
                     toast.prepare(self._toast_hwnd)
+                memtrim.normal(self.toast)
                 if self._toast_hwnd and self.toast.evaluate_js(toast.js_call(data)):
                     shown = toast.show_noactivate(self._toast_hwnd)
             except Exception:
@@ -530,6 +546,7 @@ class Ui:
 
     def hide_toast(self) -> None:
         toast.hide(self._toast_hwnd)
+        memtrim.low(self.toast, suspend=False)       # rămâne „vizibilă” în afara ecranului: doar memorie redusă
 
     def _toast_prepare(self) -> None:
         self._toast_hwnd = toast.hwnd_of(self.toast)
@@ -560,6 +577,7 @@ class Ui:
         try:
             # cardul potrivit se pune ÎNAINTE de afișare (altfel Windows arată o clipă ce rămăsese în fereastra ascunsă)
             # + animația de intrare la fiecare deschidere
+            memtrim.normal(self.popup)                   # pornește din nou pagina suspendată (altfel evaluate_js nu rulează)
             self.popup.evaluate_js(f"openAs('{self.popup_mode}')")
         except Exception:
             pass
@@ -585,6 +603,7 @@ class Ui:
                 self.popup.hide()
             except Exception:
                 log_error(traceback.format_exc())
+            self._trim_later(self.popup, lambda: not self.popup_visible)
         threading.Thread(target=run, daemon=True).start()
 
     def close_popup(self) -> None:
