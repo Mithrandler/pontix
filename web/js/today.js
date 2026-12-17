@@ -9,6 +9,7 @@
   /* chenarele din ceas: potrivite pe text (getBBox + 9 unități), centrate pe x=100, max 84 unități; textul mare se micșorează până încape.
      La ecran ascuns getBBox dă 0 → întoarce false și se reîncearcă la următorul paint. */
   const BOX_MAX = 84, BOX_PAD = 9;
+  const TM_DIGIT = 10.6, TM_COLON = 5.6, TM_PAD = 7, TM_BOX_MAX = 96;   /* cronometru: lățimea fixă a unei cifre / a lui „:” (unități SVG) */
   function fit(t, rect, meas, cy, h, base) {
     t.style.fontSize = meas.style.fontSize = "";
     let w = meas.getBBox().width;
@@ -36,7 +37,7 @@
               <g data-r="ticks"></g>
               <g class="datewin"><rect x="134" y="86" width="28" height="28" rx="5"/><text class="dmo" data-r="dateMo" x="148" y="93.5"></text><text class="dday" data-r="dateDay" x="148" y="105.5"></text></g>
               <g class="datewin lbwin"><rect data-r="lbR" x="64" y="62" width="72" height="16" rx="5"/><text data-r="statusText" x="100" y="70"></text></g>
-              <g class="datewin tmwin"><rect data-r="tmR" x="62" y="117" width="76" height="28" rx="6"/><text class="ref" data-r="tmRef" x="100" y="131">00:00<tspan class="s">:00</tspan></text><text data-r="worked" x="100" y="131">00:00<tspan class="s">:00</tspan></text></g>
+              <g class="datewin tmwin"><rect data-r="tmR" x="62" y="117" width="76" height="28" rx="6"/><text data-r="worked" x="100" y="131"></text></g>
               <g data-r="hH"><path class="hd o" d="M97 108 L97 62 L100 50 L103 62 L103 108 Z"/><rect class="hd lume" x="98.6" y="64" width="2.8" height="28"/></g>
               <g data-r="hM"><path class="hd o" d="M97.5 108 L97.5 34 L100 24 L102.5 34 L102.5 108 Z"/><rect class="hd lume" x="99" y="36" width="2" height="52"/></g>
               <g data-r="hS"><line class="sec" x1="100" y1="120" x2="100" y2="36"/><circle class="pin2" cx="100" cy="30" r="5"/></g>
@@ -83,7 +84,7 @@
     // decis (varianta A): tot cardul cronometrului e butonul de comutare
     r("sclock").onclick = () => { if (!r("toggle").disabled) onToggle(); };
     built = true;
-    if (document.fonts) document.fonts.addEventListener("loadingdone", () => { paint.tmFit = paint.lbFit = false; });   // fontul se încarcă după primul paint → chenarele se potrivesc din nou
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => { paint.lbFit = false; });   // fontul se încarcă după primul paint → chenarele se potrivesc din nou
     if (P.live) paint(P.live);
   }
 
@@ -95,11 +96,21 @@
     const sc = r("sclock");
     if (sc.dataset.st !== undefined && sc.dataset.st !== st) { sc.classList.remove("glow"); void sc.offsetWidth; sc.classList.add("glow"); const ck = r("clock"); ck.removeAttribute("data-glow"); void ck.getBoundingClientRect(); ck.setAttribute("data-glow", ""); }
     sc.dataset.st = st; r("clock").dataset.st = st;
-    // cronometrul din ceas: HH:MM mari, :SS mici; chenarul se dimensionează pe „00:00:00”, deci nu își schimbă lățimea la fiecare secundă
-    const wk = String(s.worked), cut = wk.lastIndexOf(":"), E = P.fmt.esc;
-    const wkHtml = cut > 0 ? `${E(wk.slice(0, cut))}<tspan class="s">${E(wk.slice(cut))}</tspan>` : E(wk);
-    if (r("worked").innerHTML !== wkHtml) r("worked").innerHTML = wkHtml;
-    if (!paint.tmFit) paint.tmFit = fit(r("worked"), r("tmR"), r("tmRef"), 131, 28, 21);
+    // cronometrul din ceas: toate cifrele de aceeași mărime, fiecare într-o celulă de lățime fixă (nimic nu se mută la schimbarea secundei),
+    // grupul întreg centrat pe x=100; secundele (ultimul grup, cu „:” dinainte) păstrează culoarea mai închisă
+    const wk = String(s.worked), E = P.fmt.esc, lastC = wk.lastIndexOf(":");
+    if (paint.wk !== wk) {
+      const widths = [...wk].map(c => c === ":" ? TM_COLON : TM_DIGIT), total = widths.reduce((a, b) => a + b, 0);
+      let x = 100 - total / 2, h = "";
+      [...wk].forEach((c, i) => { h += `<tspan x="${(x + widths[i] / 2).toFixed(2)}"${i >= lastC && lastC > 0 ? ' class="s"' : ""}>${E(c)}</tspan>`; x += widths[i]; });
+      r("worked").innerHTML = h;
+      if (paint.wkLen !== wk.length) {      // chenarul se potrivește doar când se schimbă numărul de caractere (practic niciodată)
+        paint.wkLen = wk.length;
+        const bw = Math.min(TM_BOX_MAX, Math.ceil(total) + 2 * TM_PAD);
+        r("tmR").setAttribute("x", (100 - bw / 2).toFixed(2)); r("tmR").setAttribute("width", bw);
+      }
+      paint.wk = wk;
+    }
     const rest = r("rest"); rest.textContent = `${s.rested.slice(0, 5).replace(/^0/, "")} / ${fh(s.break_s)}`; rest.className = "num " + (s.rest_over ? "neg" : "");
     // totalul „live”: până ieri + overtime-ul de azi (ziua în curs nu se scade cât e sub 8 h)
     const live = typeof s.total_live_min === "number" ? s.total_live_min : s.total_prev_min;
@@ -207,6 +218,6 @@
       if (fresh) P.enter(root.querySelectorAll(".clock, .sclock, .tright .row, .tfoot"));
     },
     unmount() {},
-    reset() { built = false; if (el) el.innerHTML = ""; paint.live = undefined; paint.tmFit = paint.lbFit = false; },      // schimbarea limbii: se reconstruiește la următorul mount
+    reset() { built = false; if (el) el.innerHTML = ""; paint.live = undefined; paint.wk = undefined; paint.wkLen = undefined; paint.lbFit = false; },      // schimbarea limbii: se reconstruiește la următorul mount
   });
 })();

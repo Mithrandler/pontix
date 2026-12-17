@@ -104,8 +104,8 @@
 .phead[hidden] { display: none; } .phead b { color: var(--text); font-weight: 600; } .phead svg { width: 18px; height: 18px; color: var(--accent); }
 .c3 { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
 .c3.single { grid-template-columns: 1fr; }
-.c3 .col { text-align: left; min-width: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: 12px 14px; }   /* plăci egale (varianta C) */
-.c3 .lbl { display: flex; align-items: center; justify-content: flex-start; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.c3 .col { text-align: center; min-width: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: 12px 14px; }   /* plăci egale (varianta C) */
+.c3 .lbl { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .c3 .lbl svg { width: 14px; height: 14px; color: var(--accent); }
 .c3 .big { font: 600 36px "Rajdhani", var(--font); letter-spacing: .5px; line-height: 1; margin-top: 7px; }
 .c3 .sub { font-size: 14.5px; color: var(--muted); margin-top: 5px; } .c3 .sub b { color: var(--text); font-weight: 600; }.c3 .gr .big { color: var(--green); } .c3 .am .big { color: var(--orange); }
@@ -118,7 +118,6 @@
 .clock[data-st="WORK"] { --lab: var(--green); --face: #d9fff1; } .clock[data-st="REST"] { --lab: var(--orange); --face: #fff1d0; } .clock[data-st="none"] { --lab: var(--accent); }
 .clock .lbwin text { font: 700 8.5px var(--font); letter-spacing: 1.4px; text-transform: uppercase; fill: var(--lab); transition: fill .5s; }
 .clock .lbwin text tspan.ot { fill: var(--accent); letter-spacing: .4px; }
-.clock .tmwin text { font: 600 21px "Rajdhani", var(--font); letter-spacing: .3px; fill: var(--face); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; transition: fill .5s; }
-.clock .tmwin text tspan.s { font-size: 12px; fill: var(--muted); }
-.clock .tmwin text.ref { visibility: hidden; }
+.clock .tmwin text { font: 600 19px "Rajdhani", var(--font); letter-spacing: .3px; fill: var(--face); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; transition: fill .5s; }
+.clock .tmwin text tspan.s { fill: var(--muted); }   /* secundele: aceeași mărime, culoare mai închisă */
 .clock [data-r="hH"], .clock [data-r="hM"] { opacity: .55; }
