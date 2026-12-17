@@ -47,7 +47,9 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 @media (max-width: 800px) { .tright dd b { font-size: 22px; } }
 
 /* Setări › Aplicație › „Chenare la plăci” oprit: plăcile rămân pe loc (aceleași spații), dar fără fundal și fără margine */
-.no-frames .tclock, .no-frames .tright, .no-frames .sclock, .no-frames .c3 .col, .no-frames .card, .no-frames .sgroup {
+/* (17.12) în toate meniurile: și placa mare din spate (.panel: Calendar, Statistici, Setări, Ajutor) + plăcile mici; căsuțele zilelor din calendar rămân (decis) */
+.no-frames .tclock, .no-frames .tright, .no-frames .sclock, .no-frames .c3 .col, .no-frames .card, .no-frames .sgroup,
+.no-frames .panel, .no-frames .is-day .detail, .no-frames .cal-stats > div, .no-frames .hq, .no-frames .abt {
   background: transparent !important; border-color: transparent !important; box-shadow: none !important; transition: border-color .25s; }
 /* fără chenare: la hover apare marginea verde DOAR pe cardul cronometrului (butonul de comutare); celelalte plăci rămân fără (decis 16.12) */
 .no-frames .sclock.can:hover {
