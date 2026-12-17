@@ -163,7 +163,8 @@
       // „Program” = rând ca Lucrat / Pauză / Ai de recuperat (iconiță, etichetă, informația în dreapta)
       const pr = r("progRow"); pr.hidden = !s.schedule;
       if (s.schedule) {
-        if (r("progSched").textContent !== s.schedule) r("progSched").textContent = s.schedule;
+        const sch = s.schedule.replace(/\s*[–-]\s*/, " – ");          // „08:25 – 16:55”, cu spații în jurul liniuței
+        if (r("progSched").textContent !== sch) r("progSched").textContent = sch;
         const late = s.late_over ? P.t("today.late", { n: s.late_min }) : "";
         if (r("progLate").textContent !== late) r("progLate").textContent = late;
       }    }    const pd = r("progD"); pd.textContent = tgt > 0 ? "" : (s.day_off || P.t("today.dayoff"));
