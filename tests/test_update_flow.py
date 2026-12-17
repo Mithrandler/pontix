@@ -89,7 +89,7 @@ def test_notice_once_per_day(tmp_path, monkeypatch):
     assert u.take_update_notice(NOW) == ""                      # nimic pregătit
     monkeypatch.setattr(updater, "staged_version", lambda i: "1.1.0")
     t = u.take_update_notice(NOW)
-    assert t == "Versiunea 1.1.0 e gata. Se instalează la următoarea pornire (sau Setări › Actualizează acum)."
+    assert t == "Versiunea 1.1.0 e gata. Se instalează singură când nu folosești Pontix (sau Setări › Actualizează acum)."
     assert u.take_update_notice(NOW) == ""                      # a doua oară în aceeași zi
     assert load_config(tmp_path)["update_notified"] == "2026-12-15|1.1.0"
     monkeypatch.setattr(updater, "staged_version", lambda i: "1.1.1")   # altă versiune nouă în aceeași zi: se anunță iar

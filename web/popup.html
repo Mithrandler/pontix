@@ -19,6 +19,8 @@ body { font:14px/1.5 var(--font); font-feature-settings:'cv11','ss03'; -webkit-f
 .card { width:100%; height:100%; padding:24px 24px 44px; display:none; flex-direction:column; gap:12px; border-top:2px solid var(--orange); }
 .card#idle, .card#confirm { border-top-color:var(--accent); }
 .card.on { display:flex; }
+/* fereastra ascunsă rămâne goală: la următoarea afișare Windows nu mai arată o clipă cardul vechi (hideAll / openAs din app.py) */
+body.blank .card { visibility:hidden; }
 /* intrarea: la FIECARE deschidere a ferestrei (enter() din app.py), nu doar la schimbarea cardului */
 .card.in { animation:in .5s var(--ease) both; }
 .card.in > * { animation:rise .6s var(--ease) both; }
@@ -74,7 +76,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
-<body>
+<body class="blank">
 <div class="card on" id="pause">
   <div class="top"><span class="badge"><i></i><span data-i18n="pop.badgePause">ÎN PAUZĂ</span></span></div>
   <h1 data-i18n="pop.pauseTitle">Pauza a depășit limita permisă</h1>
@@ -116,6 +118,9 @@ const hm = s => `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).pad
 const CD_MAX = 125;      // 2 min + 5 s (controller.cooldown_s): cât se umple butonul în așteptare
 // pornește din nou animația de intrare a cardului vizibil (chemat din app.py la fiecare deschidere a ferestrei)
 function enter() { const c = document.querySelector(".card.on"); if (!c) return; c.classList.remove("in"); void c.offsetWidth; c.classList.add("in"); }
+// chemate din app.py: hideAll() înainte de ascundere, openAs(mod) înainte de afișare (cardul corect e deja pus când apare fereastra)
+function hideAll() { document.body.classList.add("blank"); }
+function openAs(m) { showMode(m); document.body.classList.remove("blank"); enter(); poll(); }
 function showMode(m) {
   if (m !== mode) { mode = m; $("pause").classList.toggle("on", m === "pause"); $("idle").classList.toggle("on", m === "idle"); $("confirm").classList.toggle("on", m === "confirm"); if (m === "confirm") { $("ce").textContent = ""; $("cyes").disabled = false; } enter(); }
 }
@@ -192,6 +197,10 @@ async function resolve(kind) {
 $("iwork").onclick = () => resolve("work");
 $("irest").onclick = () => resolve("rest_local");
 window.addEventListener("pywebviewready", () => { poll(); setInterval(poll, 1000); });
+// plasă de siguranță: dacă fereastra apare fără openAs() (ex. pagina încă se încărca), nu rămâne goală
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.body.classList.contains("blank")) { document.body.classList.remove("blank"); enter(); poll(); }
+});
 </script>
 </body>
 </html>

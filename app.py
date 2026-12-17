@@ -49,7 +49,7 @@ try:
     import idle
     import single
     from controller import Controller
-    from core import REST, WORK, load_config
+    from core import REST, WORK, load_config, save_config
     from idle import IdleTracker
     import updater
     from update_service import UpdateService
@@ -339,6 +339,7 @@ class Ui:
         self.quitting = False
         self.notified: set[tuple[date, str]] = set()
         self.popup_visible = False
+        self.window_visible = not START_HIDDEN     # fereastra principală pe ecran (pentru instalarea automată a actualizării)
         self.popup_next = 0.0
         self.popup_mode = "pause"
         self.idle_event: dict | None = None
@@ -406,11 +407,13 @@ class Ui:
         if self._allow_close():
             return True
         self.window.hide()
+        self.window_visible = False
         return False
 
     def show(self) -> None:
         self.window.show()
         self.window.restore()
+        self.window_visible = True
 
     def quit(self) -> None:
         self.quitting = True
@@ -462,12 +465,35 @@ class Ui:
         pos = self._popup_pos()
         if pos:
             self.popup.move(pos["x"], pos["y"])
-        self.popup.show()
-        self.popup_visible = True
         try:
-            self.popup.evaluate_js("enter()")              # animația de intrare la fiecare deschidere, nu doar la prima
+            # cardul potrivit se pune ÎNAINTE de afișare (altfel Windows arată o clipă ce rămăsese în fereastra ascunsă)
+            # + animația de intrare la fiecare deschidere
+            self.popup.evaluate_js(f"openAs('{self.popup_mode}')")
         except Exception:
             pass
+        self.popup.show()
+        self.popup_visible = True
+
+    def _hide_popup(self) -> None:
+        """Golește fereastra, apoi o ascunde: la următoarea afișare nu mai apare o clipă conținutul vechi.
+        Pe un fir separat: evaluate_js așteaptă firul ferestrei, iar evenimentul „closing” (X) rulează chiar pe el."""
+        def run():
+            try:
+                self.popup.evaluate_js("hideAll()")
+                time.sleep(0.06)                             # un cadru ca pagina goală să fie desenată înainte de ascundere
+            except Exception:
+                pass
+            if self.popup_visible:                           # redeschisă între timp (ex. scurtătura apăsată imediat)
+                try:
+                    self.popup.evaluate_js(f"openAs('{self.popup_mode}')")
+                except Exception:
+                    pass
+                return
+            try:
+                self.popup.hide()
+            except Exception:
+                log_error(traceback.format_exc())
+        threading.Thread(target=run, daemon=True).start()
 
     def close_popup(self) -> None:
         """Ascunde popup-ul (X, „Mai târziu", „Începe lucrul") și programează reapariția."""
@@ -480,10 +506,7 @@ class Ui:
         if self.popup_visible:
             self.popup_visible = False
             self.popup_next = time.time() + self.c.state()["popup_repeat_min"] * 60
-        try:
-            self.popup.hide()
-        except Exception:
-            log_error(traceback.format_exc())
+        self._hide_popup()
 
     # ---- scurtătura globală: popup de confirmare Da/Nu ----
     def apply_hotkey(self) -> None:
@@ -508,20 +531,13 @@ class Ui:
         if self.popup_mode == "idle" or self.quitting:      # așteaptă răspunsul la inactivitate
             return
         self.popup_mode = "confirm"
-        self.open_popup()
-        try:
-            self.popup.evaluate_js("poll()")                # actualizează imediat conținutul
-        except Exception:
-            pass
+        self.open_popup()                                   # openAs('confirm') pune cardul și cere datele înainte de afișare
 
     def finish_confirm(self) -> None:
         self.popup_mode = "pause"
         self.popup_visible = False
         self.popup_next = 0.0
-        try:
-            self.popup.hide()
-        except Exception:
-            log_error(traceback.format_exc())
+        self._hide_popup()
 
     def _on_popup_closing(self):
         if self._allow_close():
@@ -535,10 +551,7 @@ class Ui:
         self.popup_mode = "pause"
         self.popup_visible = False
         self.popup_next = 0.0
-        try:
-            self.popup.hide()
-        except Exception:
-            log_error(traceback.format_exc())
+        self._hide_popup()
 
     def _idle_logic(self, s: dict) -> None:
         # Detectarea inactivității a fost scoasă (8.12.2026): contează doar ultimul status (WORKING rămâne WORKING).
@@ -626,13 +639,52 @@ class Ui:
         ok, msg = updater.launch_apply(inst)
         if not ok:
             return {"ok": False, "error": msg if self.c.lang == "ro" else self._t("upd.failed")}
+        with self.c.lock:                            # după repornire: notificare „Pontix s-a actualizat la …”
+            self.c.cfg["updated_from"] = VERSION
+            save_config(self.c.folder, self.c.cfg)
         threading.Timer(0.5, self.quit).start()      # răspunsul ajunge întâi în UI
         return {"ok": True}
 
+    AUTO_IDLE_S = 600      # fereastra deschisă, dar fără mouse/tastatură 10 min → se poate instala
+
+    def _maybe_auto_apply(self) -> None:
+        """Actualizarea descărcată se instalează singură (fără nimic manual pe fiecare PC), doar când nu deranjează:
+        fereastra Pontix ascunsă (în tray) sau 10 min fără mouse/tastatură, nicio fereastră mică deschisă.
+        Aplicația repornește în câteva secunde în tray; datele nu se ating (Pontix-date e exclus din copiere)."""
+        if self.quitting or not self.c.cfg.get("update_check", True):
+            return
+        if self.popup_visible or self.popup_mode != "pause":
+            return
+        if self.window_visible and idle.idle_seconds() < self.AUTO_IDLE_S:
+            return
+        inst = updater.install_dir()
+        staged = updater.staged_version(inst) if inst else None
+        if not staged or not updater.is_newer(staged, VERSION):
+            return
+        r = self.apply_update()
+        if not r.get("ok"):
+            log_error(f"Instalarea automată a actualizării {staged} a eșuat: {r.get('error')}")
+
+    def _updated_notice(self) -> None:
+        """Prima pornire după o actualizare: notificare scurtă cu versiunea nouă (o singură dată)."""
+        with self.c.lock:
+            old = self.c.cfg.pop("updated_from", None)
+            if old is None:
+                return
+            save_config(self.c.folder, self.c.cfg)
+        if old != VERSION:
+            try:
+                self.icon.notify(self._t("ntf.updated", v=VERSION), "Pontix")
+            except Exception:
+                log_error(traceback.format_exc())
+
     def _update_loop(self) -> None:
         """Fir de fundal: prima verificare după ~60 s; apoi la 5 min se uită dacă a trecut o oră de la ultima verificare
-        (UpdateService.should_check); rețeaua nu atinge _loop / UI."""
-        delay = 60
+        (UpdateService.should_check); rețeaua nu atinge _loop / UI. Versiunea descărcată se instalează singură
+        când aplicația nu e folosită (_maybe_auto_apply)."""
+        time.sleep(5)                                # iconița din tray trebuie să fie pornită pentru notificare
+        self._updated_notice()
+        delay = 55
         while not self.quitting:
             for _ in range(delay):
                 if self.quitting:
@@ -643,6 +695,9 @@ class Ui:
                 now = datetime.now()
                 if self.updates.should_check(now):
                     self.updates.check_and_stage(now)
+                self._maybe_auto_apply()
+                if self.quitting:
+                    return
                 note = self.updates.take_update_notice(datetime.now())
                 if note:
                     self.icon.notify(note, "Pontix")
