@@ -119,6 +119,8 @@ class Api:
 
     def toggle(self):
         r = self._c.toggle()
+        if r.get("ok"):                     # notificare Windows la orice pontare (buton din Azi sau Ctrl+Alt+Shift+P)
+            self._ui.punch_feedback(r)
         self._ui.end_of_day(r)
         self._ui.refresh_tray()
         return r
@@ -223,8 +225,7 @@ class Api:
             return {"ok": False, "error": self._c._t("err.confirm_expired")}
         r = self.toggle()
         if r.get("ok"):
-            # confirmarea (decis 17.12): bifa rămâne ~1,5 s în fereastră + notificare Windows cu ora și ce mai ai
-            self._ui.confirm_feedback(r)
+            # confirmarea (decis 17.12): bifa rămâne ~1,5 s în fereastră; notificarea Windows o trimite deja toggle()
             seq = self._ui.confirm_seq
             threading.Timer(1.6, lambda: self._ui.finish_confirm_if(seq)).start()
         return r
@@ -438,6 +439,8 @@ class Ui:
 
     def tray_toggle(self) -> None:
         r = self.c.toggle()
+        if r.get("ok"):
+            self.punch_feedback(r)
         if not r.get("ok"):
             self.icon.notify(r.get("error", self._t("ntf.error")), "Pontix")
             if r.get("need_setup"):
@@ -543,8 +546,9 @@ class Ui:
         if self.popup_mode == "confirm" and self.confirm_seq == seq:
             self.finish_confirm()
 
-    def confirm_feedback(self, r: dict) -> None:
-        """Notificare Windows după pontarea din scurtătură: „Pauză începută la 13:42 / Ai 0:28 de pauză rămasă”."""
+    def punch_feedback(self, r: dict) -> None:
+        """Notificare Windows după orice pontare reușită (buton din Azi, tray, Ctrl+Alt+Shift+P):
+        „Pauză începută la 13:42 / Ai 0:28 de pauză rămasă” sau „Lucrezi din 14:10 / Mai ai 3:49 · pleci la 16:56”."""
         s = r.get("state") or {}
         hm = lambda x: f"{int(x) // 3600}:{int(x) % 3600 // 60:02d}"
         t = datetime.now().strftime("%H:%M")
