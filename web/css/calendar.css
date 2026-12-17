@@ -217,6 +217,12 @@
   .cell .tag.lg .full { display: inline; } .cell .tag.lg .short { display: none; }
 }
 .cell .w:empty { display: none; }
+/* ferestre scunde (orele pe un rând): eticheta lungă are rândul ei, orele dedesubt; nimic nu iese din celulă */
+@media (max-height: 620px) {
+  .cell { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+}
+@container (max-width: 150px) { .cell .tag.lg { flex: 0 0 auto; } }
+@media (max-height: 620px) { .cell .tag.lg { order: -1; } }
 
 /* ---------- panoul zilei pe ferestre înguste (< 1000 px): acoperă tot calendarul, cu „← Înapoi”, pe 2 coloane ---------- */
 @media (max-width: 999px) {

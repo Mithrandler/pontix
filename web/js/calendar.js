@@ -111,7 +111,7 @@
       b.className = ["cell", d.kind === "weekend" ? "weekend" : "", d.kind === "prior" ? "prior" : "", d.future ? "future" : "", d.today ? "istoday" : "",
                      d.iso === P.sel ? "sel" : ""].join(" ");
       b.style.setProperty("--i", animate ? i : 0); if (!animate) b.style.animation = "none";
-      const mk = (c, full, short) => `<span class="tag ${c}${c === "holiday" || c === "legal" ? " lg" : ""}"><span class="full">${full}</span><span class="short">${short}</span></span>`;
+      const mk = (c, full, short) => `<span class="tag ${c}${c === "holiday" || c === "legal" || c === "concediu" || c === "liber" ? " lg" : ""}"><span class="full">${full}</span><span class="short">${short}</span></span>`;
       let tag = "";
       if (d.missing) tag = mk("missing", P.t("cal.missing"), P.t("cal.missing.s"));
       else if (d.kind === "weekend") tag = d.has ? mk("weekend", P.t("cal.weekend"), P.t("cal.weekend.s")) : "";
@@ -120,14 +120,16 @@
       else if (d.kind === "liber") tag = mk("liber", P.t("cal.liber"), P.t("cal.liber.s"));
       else if (d.kind === "legal") tag = mk("legal", P.t("cal.legal"), P.t("cal.legal.s"));
       else if (d.kind === "prior") b.title = P.t("cal.prior");
-      const show = d.diff && d.kind !== "weekend" || (d.diff && d.has);
+      // zi liberă (concediu / familie / sărbătoare) fără lucru: doar eticheta, fără „0:00 +0:00” (nu încăpeau lângă ea)
+      const offIdle = ["holiday", "concediu", "liber", "legal"].includes(d.kind) && !(d.worked_s > 0);
+      const show = !offIdle && (d.diff && d.kind !== "weekend" || (d.diff && d.has));
       // heatmap după diferență (60 min ≈ intensitatea maximă) + punct auriu la overtime; tooltip cu detaliile zilei
       const mn = show && typeof d.diff_s === "number" ? d.diff_s / 60 : 0, over = mn >= 1;
       if (Math.abs(mn) >= 1) { b.classList.add(mn > 0 ? "hot-pos" : "hot-neg"); b.style.setProperty("--heat", Math.min(17, 4 + Math.abs(mn) / 60 * 10).toFixed(1) + "%"); }
       const tip = dayTip(d, over);
       if (tip) b.dataset.tip = tip;
       const nt = (d.note || "").trim();        // ✎ = ziua are notă; textul întreg în tooltip
-      b.innerHTML = `<span class="d">${d.d}</span>${tag}<span class="w num">${d.worked || (d.missing ? "0:00" : "")}</span>` + (nt ? `<span class="nt" ${P.tipAttr(nt)}>✎</span>` : "") +
+      b.innerHTML = `<span class="d">${d.d}</span>${tag}<span class="w num">${offIdle ? "" : d.worked || (d.missing ? "0:00" : "")}</span>` + (nt ? `<span class="nt" ${P.tipAttr(nt)}>✎</span>` : "") +
         (d.server_reset ? `<span class="sr" ${P.tipAttr(P.t("cal.srvReset"))}>⟲</span>` : "") +
         `<span class="df num ${cls(d.neg)}">${show ? d.diff : ""}</span>` + (show && !d.zero ? `<i class="bd ${cls(d.neg)}"></i>` : "");
       b.onclick = () => select(d.iso, b, ".cell.sel");
