@@ -49,6 +49,12 @@ body.blank .card { visibility:hidden; }
 .cf-yes { background:var(--t); color:#0d0f13; box-shadow:0 8px 24px -10px var(--t); }
 .cf-yes:disabled { opacity:1; background:var(--surface-2); color:var(--muted); box-shadow:none; cursor:default; font-variant-numeric:tabular-nums; }
 .cf-yes .prog { position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(255,255,255,.05); transition:width 1s linear; } .cf-yes span { position:relative; }
+/* după „Da”: bifă + ora + ce mai ai, ~1,5 s, apoi fereastra se închide singură (app.py) */
+.cf-sub { margin:-4px 0 0; color:var(--muted); font-size:14px; } .cf-sub:empty { display:none; } .cf-sub b { color:var(--text); font-weight:600; }
+#confirm.done .cf-btns, #confirm.done .err { visibility:hidden; }
+#confirm.done .cf-sq svg { animation:okIn .5s cubic-bezier(.3,1.6,.5,1) both; }
+#confirm.done .cf-mid h1, #confirm.done .cf-sub { animation:rise .45s var(--ease) both; }
+@keyframes okIn { from { opacity:0; transform:scale(.3); } }
 .cf-b kbd { font:600 11px var(--font); color:var(--muted); border:1px solid var(--line-2); border-bottom-width:2px; border-radius:6px; padding:1px 8px; background:var(--surface); }
 .top { display:flex; align-items:center; gap:10px; }
 .badge { background:var(--orange-bg); color:var(--orange); border:1px solid var(--orange-line); font-weight:600; font-size:12px; letter-spacing:.9px; padding:6px 14px; border-radius:var(--r-pill); display:flex; align-items:center; gap:8px; }
@@ -88,7 +94,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 </div>
 <div class="card" id="confirm">
   <div class="cf-band"><span class="cf-st" id="cst"><i></i><span id="cstl">…</span></span><span class="cf-num" id="cnum"></span></div>
-  <div class="cf-mid"><div class="cf-sq" id="csq"></div><h1 id="cq" data-i18n="pop.toPause">Mergi în pauză?</h1></div>
+  <div class="cf-mid"><div class="cf-sq" id="csq"></div><h1 id="cq" data-i18n="pop.toPause">Mergi în pauză?</h1><p class="cf-sub" id="csub"></p></div>
   <div class="err" id="ce"></div>
   <div class="cf-btns">
     <div class="cf-b"><button class="cf-no" id="cno" data-i18n="pop.no">Nu</button><kbd>Esc</kbd></div>
@@ -120,7 +126,23 @@ const CD_MAX = 125;      // 2 min + 5 s (controller.cooldown_s): cât se umple b
 function enter() { const c = document.querySelector(".card.on"); if (!c) return; c.classList.remove("in"); void c.offsetWidth; c.classList.add("in"); }
 // chemate din app.py: hideAll() înainte de ascundere, openAs(mod) înainte de afișare (cardul corect e deja pus când apare fereastra)
 function hideAll() { document.body.classList.add("blank"); }
-function openAs(m) { showMode(m); document.body.classList.remove("blank"); enter(); poll(); }
+function openAs(m) { resetDone(); showMode(m); document.body.classList.remove("blank"); enter(); poll(); }
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let done = false;      // confirmarea afișată: poll() nu mai redesenează cardul, Enter nu mai trimite nimic
+function resetDone() { done = false; $("confirm").classList.remove("done"); $("csub").textContent = ""; $("csq").dataset.k = ""; }
+// s = starea NOUĂ (după pontare); textul: ora + ce mai ai (decis)
+function showDone(s) {
+  paintConfirm(s);
+  done = true;
+  const rest = s.status === "REST", d = new Date(), t = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  $("confirm").classList.toggle("toWork", !rest);           // culoarea stării în care ai intrat
+  $("csq").innerHTML = CHECK; $("csq").dataset.k = "ok";
+  $("cq").textContent = P.t(rest ? "pop.doneRest" : "pop.doneWork", { t });
+  const left = Math.max(0, (s.break_s || 0) - (s.rested_s || 0));
+  $("csub").innerHTML = rest ? (left > 0 ? P.t("pop.leftRest", { l: `<b>${hm(left)}</b>` }) : P.t("pop.restNone"))
+    : (s.work_left_s > 0 && s.est ? P.t("pop.leftWork", { l: `<b>${hm(s.work_left_s)}</b>`, e: `<b>${esc(s.est)}</b>` }) : P.t("pop.workDone"));
+  $("confirm").classList.add("done");
+}
 function showMode(m) {
   if (m !== mode) { mode = m; $("pause").classList.toggle("on", m === "pause"); $("idle").classList.toggle("on", m === "idle"); $("confirm").classList.toggle("on", m === "confirm"); if (m === "confirm") { $("ce").textContent = ""; $("cyes").disabled = false; } enter(); }
 }
@@ -146,7 +168,7 @@ async function poll() {
   const m = info.mode === "idle" ? "idle" : info.mode === "confirm" ? "confirm" : "pause";
   showMode(m);
   if (m === "confirm") {
-    try { paintConfirm(await api().state()); } catch (e) {}
+    if (!done) try { paintConfirm(await api().state()); } catch (e) {}
     return;
   }
   if (m === "idle") {
@@ -171,9 +193,13 @@ $("later").onclick = () => api().close_popup();
 // confirmarea pontării (scurtătura globală): abia „Da” trimite pontarea
 let confirming = false;
 async function confirmYes() {
-  if (confirming || $("cyes").disabled) return;
+  if (done || confirming || $("cyes").disabled) return;
   confirming = true;
-  try { const r = await api().confirm_toggle(); if (r && !r.ok) { $("ce").textContent = r.error || P.t("pop.failed"); } }
+  try {
+    const r = await api().confirm_toggle();
+    if (r && r.ok && r.state) showDone(r.state);           // fereastra se închide singură după ~1,5 s (app.py)
+    else if (r && !r.ok) { $("ce").textContent = r.error || P.t("pop.failed"); }
+  }
   catch (e) { $("ce").textContent = P.t("pop.failed"); }
   confirming = false;
 }

@@ -223,7 +223,10 @@ class Api:
             return {"ok": False, "error": self._c._t("err.confirm_expired")}
         r = self.toggle()
         if r.get("ok"):
-            self._ui.finish_confirm()
+            # confirmarea (decis 17.12): bifa rămâne ~1,5 s în fereastră + notificare Windows cu ora și ce mai ai
+            self._ui.confirm_feedback(r)
+            seq = self._ui.confirm_seq
+            threading.Timer(1.6, lambda: self._ui.finish_confirm_if(seq)).start()
         return r
 
     def confirm_cancel(self):
@@ -342,6 +345,7 @@ class Ui:
         self.window_visible = not START_HIDDEN     # fereastra principală pe ecran (pentru instalarea automată a actualizării)
         self.popup_next = 0.0
         self.popup_mode = "pause"
+        self.confirm_seq = 0                       # crește la fiecare deschidere a confirmării (Ctrl+Alt+Shift+P)
         self.idle_event: dict | None = None
         self.idle_tracker: IdleTracker | None = None
         self._icon_color = None
@@ -531,7 +535,31 @@ class Ui:
         if self.popup_mode == "idle" or self.quitting:      # așteaptă răspunsul la inactivitate
             return
         self.popup_mode = "confirm"
+        self.confirm_seq += 1                               # o închidere programată pentru o deschidere veche nu o atinge pe asta
         self.open_popup()                                   # openAs('confirm') pune cardul și cere datele înainte de afișare
+
+    def finish_confirm_if(self, seq: int) -> None:
+        """Închiderea automată după confirmare, doar dacă e aceeași fereastră (n-a fost redeschisă între timp)."""
+        if self.popup_mode == "confirm" and self.confirm_seq == seq:
+            self.finish_confirm()
+
+    def confirm_feedback(self, r: dict) -> None:
+        """Notificare Windows după pontarea din scurtătură: „Pauză începută la 13:42 / Ai 0:28 de pauză rămasă”."""
+        s = r.get("state") or {}
+        hm = lambda x: f"{int(x) // 3600}:{int(x) % 3600 // 60:02d}"
+        t = datetime.now().strftime("%H:%M")
+        if s.get("status") == REST:
+            left = max(0, int(s.get("break_s", 0)) - int(s.get("rested_s", 0)))
+            title = self._t("ntf.doneRest", t=t)
+            body = self._t("ntf.leftRest", l=hm(left)) if left > 0 else self._t("ntf.restNone")
+        else:
+            title = self._t("ntf.doneWork", t=t)
+            wl, est = int(s.get("work_left_s") or 0), s.get("est") or ""
+            body = self._t("ntf.leftWork", l=hm(wl), e=est) if wl > 0 and est else self._t("ntf.workDone")
+        try:
+            self.icon.notify(body, title)
+        except Exception:
+            log_error(traceback.format_exc())
 
     def finish_confirm(self) -> None:
         self.popup_mode = "pause"
