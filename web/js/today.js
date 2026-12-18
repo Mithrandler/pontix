@@ -8,7 +8,7 @@
 
   /* chenarele din ceas: potrivite pe text (getBBox + 9 unități), centrate pe x=100, max 84 unități; textul mare se micșorează până încape.
      La ecran ascuns getBBox dă 0 → întoarce false și se reîncearcă la următorul paint. */
-  const BOX_MAX = 98, BOX_PAD = 10;      /* eticheta stării (LUCREZI / ÎN PAUZĂ): mărită 17.12 */
+  const BOX_MAX = 86, BOX_PAD = 7;      /* eticheta stării (LUCREZI / ÎN PAUZĂ): mărită 17.12 */
   const TM_DIGIT = 10.6, TM_COLON = 5.6, TM_PAD = 7, TM_BOX_MAX = 96;   /* cronometru: lățimea fixă a unei cifre / a lui „:” (unități SVG) */
   function fit(t, rect, meas, cy, h, base) {
     t.style.fontSize = meas.style.fontSize = "";

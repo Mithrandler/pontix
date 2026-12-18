@@ -51,6 +51,9 @@
 .tright dt { color: var(--muted); font-size: 17px; white-space: nowrap; }
 .tright .ico { width: 50px; height: 50px; border-radius: 14px; } .tright .ico svg { width: 25px; height: 25px; }
 .tright dd { margin: 0; text-align: right; }
+/* la fel în română și engleză: valoarea nu se rupe (maxim 2 rânduri: ore / minute); eticheta lungă trece pe 2 rânduri */
+.tright dd { flex: none; } .tright dd b { white-space: nowrap; }
+.tright dt { min-width: 0; } .tright dt > span:last-child { white-space: normal; line-height: 1.25; }
 .tright dd b { font-family: "Rajdhani", var(--font); font-size: 28px; line-height: 1.05; font-weight: 600; letter-spacing: .3px; display: block; }
 .tright dd small.num { min-height: 22px; }   /* „recuperat azi +26 min” apare/dispare fără să miște rândurile */
 .c3 .col.done .big { font-size: 28px; line-height: 40px; margin-top: 7px; } .c3 .big { white-space: nowrap; }
@@ -111,7 +114,9 @@
 .c3 .lbl { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .c3 .lbl svg { width: 14px; height: 14px; color: var(--accent); }
 .c3 .big { font: 600 36px "Rajdhani", var(--font); letter-spacing: .5px; line-height: 1; margin-top: 7px; }
-.c3 .sub { font-size: 14.5px; color: var(--muted); margin-top: 5px; } .c3 .sub b { color: var(--text); font-weight: 600; }.c3 .gr .big { color: var(--green); } .c3 .am .big { color: var(--orange); }
+.c3 .sub { font-size: 14.5px; color: var(--muted); margin-top: 5px; } .c3 .sub b { color: var(--text); font-weight: 600; }
+@media (min-width: 801px) { .c3 .sub { line-height: 1.4; min-height: 2.8em; } }   /* loc de 2 rânduri mereu: cardurile nu își schimbă înălțimea între RO și EN */
+.c3 .gr .big { color: var(--green); } .c3 .am .big { color: var(--orange); }
 .c3 { align-items: stretch; } .c3 .mid { align-self: center; display: grid; place-items: center; gap: 3px; color: var(--muted); } .c3 .mid svg { width: 20px; height: 20px; }
 .c3 .chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); background: var(--orange-bg); color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange-line); white-space: nowrap; }
 @media (max-height: 640px) { .phead { margin-bottom: 6px; padding-bottom: 6px; } .c3 .big { font-size: 32px; margin-top: 4px; } .c3 .sub { margin-top: 3px; } }
