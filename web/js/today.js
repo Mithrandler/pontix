@@ -140,7 +140,15 @@
     // panoul de jos: „Program” + două coloane (Faci 8 ore la … / Poți pleca la …) cu pauza rămasă pe mijloc
     const ceilMin = x => Math.ceil(x / 60) * 60, lr = r("leftRow");
     const hasLeft = tgt > 0 && st !== "none" && typeof s.work_left_s === "number";
-    lr.hidden = !hasLeft; if (!hasLeft) r("progRow").hidden = true;
+    const idle = tgt > 0 && st === "none";          // nepontat într-o zi de lucru: aceleași două plăci, cu „–:–” (așezarea nu se schimbă la prima pontare)
+    lr.hidden = !hasLeft && !idle; if (!hasLeft) r("progRow").hidden = true;
+    if (idle) {
+      const c3 = r("c3"), tl = tgt % 3600 === 0 ? P.tn(tgt / 3600, "today.h1", "today.hN") : P.t("today.target");
+      const box = (ic, lbl, c) => `<div class="col ${c}"><div class="lbl">${P.ICON(ic)}${lbl}</div><div class="big">–:–</div><div class="sub">${P.t("today.startHint")}</div></div>`;
+      const cols = box("flag", P.t("today.reach", { tl }), "gr") + box("door", P.t("today.leaveAt"), "am");
+      c3.classList.remove("single");
+      if (c3.innerHTML !== cols) c3.innerHTML = cols;
+    }
     if (hasLeft) {
       const whole = tgt % 3600 === 0, tl = whole ? P.tn(tgt / 3600, "today.h1", "today.hN") : P.t("today.target"), pl = s.pause_left_s || 0, hm = P.fmt.hhmm;
       // decis (varianta C): două plăci egale, aliniate la stânga; pauza rămasă scrisă sub ora de plecare (fără pastilă / săgeată)

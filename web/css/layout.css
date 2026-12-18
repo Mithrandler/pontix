@@ -11,6 +11,10 @@
 .rb:hover .ic { transform: translateY(-1px); } .rb.on .ic { color: var(--accent); }
 @media (max-width: 899px) { .rb { padding: 0 9px; gap: 5px; } .topbar { gap: 8px; padding: 0 16px; } .lang-sw { margin-left: 6px; } .help-btn { margin-left: 6px; } .gear-btn + .help-btn { margin-left: 6px; } }   /* iconițele rămân și în fereastra mică (decis 16.12) */
 .rb:hover, .rb.on { color: var(--text); }
+/* meniul stă fix la schimbarea limbii: fiecare etichetă are lățimea celei mai lungi dintre RO și EN (Azi/Today, Statistici/Stats) */
+.rb { justify-content: center; }
+.rb[data-r="home"] { min-width: calc(3em + 60px); } .rb[data-r="stats"] { min-width: calc(4.6em + 60px); }
+@media (max-width: 899px) { .rb[data-r="home"] { min-width: calc(3em + 40px); } .rb[data-r="stats"] { min-width: calc(4.6em + 40px); } }
 /* linia elastică (P.ui.slide): left/right animate separat, cu tranziții puse din JS după direcție */
 .ind { position: absolute; bottom: -1px; left: 0; right: 100%; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0;
        opacity: 0; transition: opacity .2s; pointer-events: none; }
