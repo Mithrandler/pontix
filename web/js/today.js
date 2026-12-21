@@ -186,13 +186,25 @@
     r("ring").style.strokeDashoffset = (590.6 * (1 - ringPct / 100)).toFixed(1);
     // starea în ceas; la overtime „+H:MM” (accent) după etichetă, cu secundele exacte în tooltip
     // timpul suplimentar pe al doilea rând, în același chenar (pe un rând lățea chenarul peste cifrele 10 și 2; decis 17.12)
-    const lb = r("statusText"), lbHtml = `<tspan x="100">${P.fmt.esc(s.label || "")}</tspan>` +
+    // etichetă lungă („În afara programului”): pe 2 rânduri, rupte cât mai egal, ca să rămână lizibilă între cifrele 10 și 2
+    const words = String(s.label || "").split(" ");
+    let l1 = words.join(" "), l2 = "";
+    if (l1.length > 12 && words.length > 1) {
+      let best = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), m = Math.max(a.length, b.length);
+        if (m < best) { best = m; l1 = a; l2 = b; }
+      }
+    }
+    const two = over || !!l2;
+    const lb = r("statusText"), lbHtml = `<tspan x="100">${P.fmt.esc(l1)}</tspan>` + (l2 ? `<tspan x="100" dy="12">${P.fmt.esc(l2)}</tspan>` : "") +
       (over ? `<tspan class="ot" x="100" dy="12">+${P.fmt.esc(fh(overS))}<title>+${P.fmt.esc(P.fmt.fhs(overS))}</title></tspan>` : "");
     if (lb.innerHTML !== lbHtml) { lb.innerHTML = lbHtml; paint.lbFit = false; }
     if (!paint.lbFit) {
       // pe 2 rânduri: chenarul 55,5–84,5 = sub cifrele 11 / 1 (se termină la ~53) și deasupra datei (începe la 86)
-      paint.lbFit = fit(lb, r("lbR"), lb, over ? 70 : 68, over ? 29 : 21, 11.5);
-      if (over) lb.setAttribute("y", 70 - 6);            // primul rând sus, al doilea (dy 12) dedesubt: perechea e centrată în chenar
+      lb.classList.toggle("long", !!l2);
+      paint.lbFit = fit(lb, r("lbR"), lb, two ? 70 : 68, two ? 29 : 21, 11.5);
+      if (two) lb.setAttribute("y", 70 - 6);            // primul rând sus, al doilea (dy 12) dedesubt: perechea e centrată în chenar
     }
     const b = r("toggle"), cd = s.configured ? s.cooldown_s : 0;
     b.disabled = P.busy || cd > 0;

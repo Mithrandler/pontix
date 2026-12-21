@@ -40,7 +40,7 @@ if ("$St" === "REST") { Object.assign(DATA.state, {status:"REST", label: DATA.st
 if ("$St" === "CD") DATA.state.cooldown_s = 102;
 if ("$St" === "OVER" || "$St" === "OVERL" || "$St" === "OVERR") { const t = DATA.state.today_target_s || DATA.state.target_s || 28800; DATA.state.worked_s = t + ("$St" === "OVERL" ? 8100 : 125); }
 if ("$St" === "OVERR") Object.assign(DATA.state, {status:"REST", label: DATA.state.lang==="en" ? "ON BREAK" : "PAUZĂ"});
-if ("$St" === "NONE") Object.assign(DATA.state, {status: null, label: DATA.state.lang==="en" ? "NOT CLOCKED IN" : "NEPONTAT"});
+if ("$St" === "NONE") Object.assign(DATA.state, {status: null, label: DATA.state.lang==="en" ? "Outside working hours" : "În afara programului"});
 window.pywebview = { api: new Proxy({
   state: async()=>DATA.state, month: async()=>DATA.month, dashboard: async()=>DATA.dashboard, settings: async()=>DATA.settings,
   year: async()=>DATA.year, day: async(i)=>(DATA.days && DATA.days[i]) || DATA.day, prior_list: async()=>DATA.prior, prior_suggest: async()=>({ok:true,target_min:8160}),

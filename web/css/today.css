@@ -125,6 +125,7 @@
 .clock { --lab: var(--muted); --face: #dfe3ec; }
 .clock[data-st="WORK"] { --lab: var(--green); --face: #d9fff1; } .clock[data-st="REST"] { --lab: var(--orange); --face: #fff1d0; } .clock[data-st="none"] { --lab: var(--accent); }
 .clock .lbwin text { font: 700 11.5px var(--font); letter-spacing: 1.6px; text-transform: uppercase; fill: var(--lab); transition: fill .5s; }
+.clock .lbwin text.long { letter-spacing: .5px; }
 .clock .lbwin text tspan.ot { fill: var(--accent); font-size: 10.5px; letter-spacing: .6px; }
 .clock .tmwin text { font: 600 19px "Rajdhani", var(--font); letter-spacing: .3px; fill: var(--face); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; transition: fill .5s; }
 .clock .tmwin text tspan.s { fill: var(--muted); }   /* secundele: aceeași mărime, culoare mai închisă */
